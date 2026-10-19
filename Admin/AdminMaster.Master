@@ -1,0 +1,185 @@
+<%@ Master Language="C#" AutoEventWireup="true" CodeBehind="AdminMaster.master.cs" Inherits="merchandise.Admin.AdminMaster" %>
+<!DOCTYPE html>
+<!-- 
+    ========================================================================
+    SILVERCORE MERCHANT ADMINISTRATION PLATFORM - ADMIN MASTER PAGE
+    ========================================================================
+    Purpose: Provides the overarching structural layout and chrome for all 
+             administrative portal pages (Dashboard, Inventory, Customers, 
+             Suppliers, Workforce, and Invoices).
+    Key Components:
+      1. Fixed-position Sidebar Navigation with active-route highlighting
+      2. Sticky Top Bar featuring dynamic page headings, search, and live date
+      3. ContentPlaceHolder (MainContent) for child page content injection
+      4. ContentPlaceHolder (ScriptsContent) for page-specific JavaScript/Chart initialization
+    ========================================================================
+-->
+<html lang="en">
+<head runat="server">
+    <!-- Character encoding for Unicode support (currency symbols like ₹) -->
+    <meta charset="utf-8" />
+    <!-- Responsive viewport directive ensures proper scaling across mobile and desktop devices -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    
+    <!-- Dynamic page title: Reads the Title property of the child Page -->
+    <title>SilverCore — <%: Page.Title %></title>
+    <meta name="description" content="SilverCore Merchant Administration Platform" />
+    
+    <!-- Google Inter Typography: Primary clean sans-serif typeface of the design system -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+    
+    <!-- Bootstrap 5.3.0 Framework for modal popups, grid utilities, and responsive helpers -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet" />
+    
+    <!-- SilverCore Design System Stylesheet: Custom CSS tokens, layouts, tables, and component classes -->
+    <link href="<%: ResolveUrl("~/Content/site.css") %>" rel="stylesheet" />
+    
+    <!-- Head Content Placeholder: Allows individual child pages to append page-specific stylesheets or metadata -->
+    <asp:ContentPlaceHolder ID="HeadContent" runat="server" />
+</head>
+<body>
+    <!-- 
+        ASP.NET Server Form:
+        Encloses all content pages to support ASP.NET postbacks, ViewState preservation,
+        and standard server control event dispatching.
+    -->
+    <form id="adminForm" runat="server">
+        <div class="app-layout">
+            <!-- ==================================================================== -->
+            <!-- SECTION: ADMIN SIDEBAR NAVIGATION                                   -->
+            <!-- Description: Fixed navigation drawer housing brand identity, links,  -->
+            <!--              and current operator profile badge.                    -->
+            <!-- ==================================================================== -->
+            <nav class="sidebar">
+                <!-- Brand Header: Displays the SilverCore icon and platform identifier -->
+                <div class="sidebar-brand">
+                    <div class="brand-logo">⭐</div>
+                    <div class="brand-name">SilverCore</div>
+                    <div class="brand-sub">Merchant Admin</div>
+                </div>
+
+                <!-- Navigation Links: Highlight active state dynamically using code-behind GetNavClass() -->
+                <div class="sidebar-nav">
+                    <div class="nav-label">MAIN MENU</div>
+                    
+                    <!-- Overview / Dashboard -->
+                    <a href="<%: ResolveUrl("~/Admin/Dashboard.aspx") %>" class="nav-item <%: GetNavClass("Dashboard") %>">
+                        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/>
+                            <rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/>
+                        </svg>
+                        Overview
+                    </a>
+                    
+                    <!-- Inventory Management -->
+                    <a href="<%: ResolveUrl("~/Admin/Inventory.aspx") %>" class="nav-item <%: GetNavClass("Inventory") %>">
+                        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M3 6h18M3 12h18M3 18h18"/>
+                        </svg>
+                        Inventory
+                    </a>
+                    
+                    <!-- Customer Accounts & CRM -->
+                    <a href="<%: ResolveUrl("~/Admin/Customers.aspx") %>" class="nav-item <%: GetNavClass("Customers") %>">
+                        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/>
+                            <path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+                        </svg>
+                        Customers
+                    </a>
+                    
+                    <!-- Supplier Network -->
+                    <a href="<%: ResolveUrl("~/Admin/Suppliers.aspx") %>" class="nav-item <%: GetNavClass("Suppliers") %>">
+                        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <rect x="1" y="3" width="15" height="13"/><path d="M16 8h4l3 3v5h-7V8z"/>
+                            <circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/>
+                        </svg>
+                        Suppliers
+                    </a>
+                    
+                    <!-- Human Resources / Workforce Management -->
+                    <a href="<%: ResolveUrl("~/Admin/Workforce.aspx") %>" class="nav-item <%: GetNavClass("Workforce") %>">
+                        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>
+                        </svg>
+                        Workforce
+                    </a>
+                    
+                    <!-- Financial Invoices & Billing -->
+                    <a href="<%: ResolveUrl("~/Admin/Invoices.aspx") %>" class="nav-item <%: GetNavClass("Invoices") %>">
+                        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+                            <polyline points="14 2 14 8 20 8"/>
+                        </svg>
+                        Invoices
+                    </a>
+                </div>
+
+                <!-- Sidebar Footer: Displays authenticated administrator and session exit trigger -->
+                <div class="sidebar-footer">
+                    <div class="user-info">
+                        <div class="user-avatar">RK</div>
+                        <div>
+                            <div class="user-name">Rajan Kapoor</div>
+                            <div class="user-role">Admin</div>
+                        </div>
+                    </div>
+                    <a href="<%: ResolveUrl("~/Login.aspx") %>" class="signout-btn" title="Sign out of Admin session">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/>
+                        </svg>
+                        Sign Out
+                    </a>
+                </div>
+            </nav>
+
+            <!-- ==================================================================== -->
+            <!-- SECTION: MAIN CONTENT AREA                                          -->
+            <!-- Description: Houses top navigation bar and dynamic page content body -->
+            <!-- ==================================================================== -->
+            <div class="main-content">
+                <!-- Sticky Top Bar: Shows page title, global search bar, date, and notification bell -->
+                <header class="topbar">
+                    <div class="page-title-block">
+                        <h1 class="page-title"><asp:Literal ID="PageTitleLiteral" runat="server" /></h1>
+                        <div class="page-subtitle"><asp:Literal ID="PageSubtitleLiteral" runat="server" /></div>
+                    </div>
+                    <div class="topbar-right">
+                        <!-- Global search field -->
+                        <div class="search-box">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+                            </svg>
+                            <input type="text" placeholder="Search orders, stock, clients..." />
+                        </div>
+                        <!-- Live Date Display (populated automatically via silvercore.js) -->
+                        <span class="topbar-date" id="topbar-date"></span>
+                        <!-- Notification trigger -->
+                        <button type="button" class="bell-btn" title="System Notifications">🔔</button>
+                    </div>
+                </header>
+
+                <!-- Page Body Content: Render target for specific admin page implementations -->
+                <main class="page-content">
+                    <asp:ContentPlaceHolder ID="MainContent" runat="server" />
+                </main>
+            </div>
+        </div>
+    </form>
+
+    <!-- ==================================================================== -->
+    <!-- SECTION: GLOBAL SCRIPTS                                              -->
+    <!-- ==================================================================== -->
+    <!-- Bootstrap 5 JavaScript Bundle (Includes Popper for dropdowns & modals) -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    
+    <!-- Chart.js 4.4.0 library for rendering analytical canvas charts -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    
+    <!-- SilverCore Global Application Logic (Date init, search filtering, modals) -->
+    <script src="<%: ResolveUrl("~/Scripts/silvercore.js") %>"></script>
+    
+    <!-- Scripts Content Placeholder: Child pages inject page-specific chart configs & handlers here -->
+    <asp:ContentPlaceHolder ID="ScriptsContent" runat="server" />
+</body>
+</html>
