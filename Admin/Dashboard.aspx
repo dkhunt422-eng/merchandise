@@ -1,4 +1,4 @@
-<%@ Page Title="Overview Dashboard | SilverCore" Language="C#" MasterPageFile="~/Admin/AdminMaster.Master" AutoEventWireup="true" CodeBehind="Dashboard.aspx.cs" Inherits="merchandise.Admin.Dashboard" %>
+﻿<%@ Page Title="Overview Dashboard | SilverCore" Language="C#" MasterPageFile="~/Admin/AdminMaster.Master" AutoEventWireup="true" CodeBehind="Dashboard.aspx.cs" Inherits="merchandise.Admin.Dashboard" %>
 
 <%-- 
 ================================================================================

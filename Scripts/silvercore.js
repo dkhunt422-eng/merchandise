@@ -1,4 +1,4 @@
-/*
+﻿/*
  * ============================================
  * FILE: silvercore.js
  * PURPOSE: Main JavaScript file for SilverCore Merchant Administration Platform.
@@ -35,11 +35,11 @@ function initLoginPage() {
 
     // Get references to the email and password input fields.
     // IMPORTANT: asp:TextBox with ClientIDMode="Static" renders the HTML id exactly
-    // as specified in the ID attribute — so 'txtEmail' and 'txtPassword' (camelCase).
+    // as specified in the ID attribute &mdash; so 'txtEmail' and 'txtPassword' (camelCase).
     const emailInput = document.getElementById('txtEmail');
     const passwordInput = document.getElementById('txtPassword');
 
-    // If there's no admin tab, this is not the login page — exit early
+    // If there's no admin tab, this is not the login page &mdash; exit early
     if (!adminTab) return;
 
     /* ------- Tab Switching: Admin -------
@@ -78,17 +78,21 @@ function initLoginPage() {
        Since the field is now type="text" (to allow JS autofill),
        we toggle the 'revealed' CSS class to show/hide the masking.
        The .password-field class applies -webkit-text-security:disc (dots).
-       The .revealed class removes the masking to show plain text. */
+       The .revealed class removes the masking to show plain text.
+       Uses clean inline SVGs instead of emojis so encoding never breaks. */
     const toggleBtn = document.getElementById('pwd-toggle');
+    const svgEye = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="vertical-align: middle;"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>';
+    const svgEyeOff = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="vertical-align: middle;"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>';
+
     if (toggleBtn && passwordInput) {
         toggleBtn.addEventListener('click', function () {
             const isHidden = !passwordInput.classList.contains('revealed');
             if (isHidden) {
                 passwordInput.classList.add('revealed');    // show plain text
-                toggleBtn.textContent = '\uD83D\uDE48';    // "see-no-evil" emoji = hiding
+                toggleBtn.innerHTML = svgEyeOff;
             } else {
                 passwordInput.classList.remove('revealed'); // mask with dots again
-                toggleBtn.textContent = '\uD83D\uDC41';    // eye emoji
+                toggleBtn.innerHTML = svgEye;
             }
         });
     }
@@ -120,14 +124,14 @@ function initTopbarDate() {
 /* ====================================================
    SECTION 3: ADMIN DASHBOARD CHARTS
    Uses the Chart.js library (loaded from CDN) to draw:
-   1. Sales Trend Line Chart — monthly revenue for 2026
-   2. Category Mix Horizontal Bar Chart — stock by category
+   1. Sales Trend Line Chart &mdash; monthly revenue for 2026
+   2. Category Mix Horizontal Bar Chart &mdash; stock by category
    These charts appear on the Admin Overview Dashboard page.
    ==================================================== */
 function initDashboardCharts() {
 
     /* ------- Chart 1: Sales Trend (Line Chart) -------
-       Shows monthly revenue in crores (₹ Cr) for Jan–Oct 2026.
+       Shows monthly revenue in crores (&#8377; Cr) for Jan&ndash;Oct 2026.
        The canvas element with id="salesChart" is defined in Dashboard.aspx */
     const salesCtx = document.getElementById('salesChart');
     if (salesCtx && typeof Chart !== 'undefined') {
@@ -252,7 +256,7 @@ function initCustomerChart() {
                         font: { size: 11 },
                         color: '#94a3b8',
                         // Custom formatter: converts raw numbers to readable format
-                        // e.g., 100000 becomes ₹1L, 35000 becomes ₹35K
+                        // e.g., 100000 becomes &#8377;1L, 35000 becomes &#8377;35K
                         callback: function(v) {
                             if (v >= 100000) return '\u20B9' + (v/100000).toFixed(0) + 'L';
                             if (v >= 1000) return '\u20B9' + (v/1000).toFixed(0) + 'K';
@@ -369,9 +373,9 @@ function calcInvoiceLine(n) {
 
     const price = parseFloat(sel.value) || 0; // unit price from dropdown option value
     const q = parseInt(qty.value) || 1;       // quantity entered by user
-    const total = price * q;                  // line total = price × quantity
+    const total = price * q;                  // line total = price &times; quantity
 
-    // Display formatted subtotal (e.g., "₹1,560")
+    // Display formatted subtotal (e.g., "&#8377;1,560")
     sub.value = total > 0 ? '\u20B9' + total.toLocaleString('en-IN') : '';
     calcInvoiceTotals(); // recalculate grand total whenever a line changes
 }
@@ -406,7 +410,7 @@ function calcInvoiceTotals() {
 }
 
 /* ------- Remove a Line Item Row -------
-   Called by the × button on each line item row.
+   Called by the &times; button on each line item row.
    Removes that row from the DOM and recalculates totals. */
 function removeLine(n) {
     const row = document.getElementById('line-' + n);
@@ -418,7 +422,7 @@ function removeLine(n) {
 /* ====================================================
    SECTION 7: INVENTORY - TOTAL VALUE PREVIEW
    On the Add/Edit Inventory Item modal, shows a live
-   preview of "Total Stock Value = Qty × Price = ₹X"
+   preview of "Total Stock Value = Qty &times; Price = &#8377;X"
    as the user types in quantity and price fields.
    ==================================================== */
 function calcInventoryTotal() {
@@ -472,7 +476,7 @@ function addToCart(id) {
     if (!item) return; // exit if item ID not found in price list
 
     if (cart[id]) {
-        cart[id].qty += 1; // item already in cart — increase quantity
+        cart[id].qty += 1; // item already in cart &mdash; increase quantity
     } else {
         cart[id] = { name: item.name, price: item.price, qty: 1 }; // new cart entry
     }
@@ -481,7 +485,7 @@ function addToCart(id) {
 }
 
 /* ------- Remove Item from Cart -------
-   Called by the × button next to each cart item.
+   Called by the &times; button next to each cart item.
    Deletes the item from the cart object and re-renders. */
 function removeFromCart(id) {
     delete cart[id]; // remove item from cart object
@@ -510,7 +514,7 @@ function renderCart() {
         return;
     }
 
-    // Cart has items — hide empty state and show footer
+    // Cart has items &mdash; hide empty state and show footer
     if (cartEmpty) cartEmpty.style.display = 'none';
     if (cartFooter) cartFooter.style.display = 'flex';
 
@@ -602,7 +606,7 @@ function filterTable(inputId, tableId) {
         const q = input.value.toLowerCase(); // search query (lowercase for case-insensitive matching)
         const rows = table.querySelectorAll('tbody tr'); // all data rows
 
-        // Check each row — if it contains the query text, show it; otherwise hide it
+        // Check each row &mdash; if it contains the query text, show it; otherwise hide it
         rows.forEach(function (row) {
             row.style.display = row.textContent.toLowerCase().includes(q) ? '' : 'none';
         });

@@ -1,0 +1,194 @@
+﻿<%@ Master Language="C#" AutoEventWireup="true" CodeBehind="CustomerMaster.master.cs" Inherits="merchandise.Customer.CustomerMaster" %>
+<!DOCTYPE html>
+<!-- 
+    ========================================================================
+    SILVERCORE CLIENT COMMERCE PLATFORM - CUSTOMER MASTER PAGE
+    ========================================================================
+    Purpose: Provides the unified frame and interactive navigation for registered 
+             bullion clients and wholesale customers (Dashboard, My Orders, 
+             Place Order catalog, and My Account profile).
+    Key Components:
+      1. Sidebar Navigation with dedicated Client portal routes and prominent 
+         green-accented "Place Order" quick-access link.
+      2. Customer Topbar featuring live commodity prices (Gold, Copper, and MCX marker)
+         alongside the active page title.
+      3. User identification displaying current authenticated client (Priya Mehta).
+      4. ContentPlaceHolders for modular view injection and chart script loading.
+    ========================================================================
+-->
+<html lang="en">
+<head runat="server">
+    <!-- Character encoding for Unicode support (currency symbols like &#8377;) -->
+    <meta charset="utf-8" />
+    <!-- Responsive viewport directive ensures proper rendering across mobile devices and desktops -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    
+    <!-- Dynamic page title: Reads the Title property of the child Page -->
+    <title>SilverCore Client &mdash; <%: Page.Title %></title>
+    <meta name="description" content="SilverCore Client Bullion Procurement and Order Tracking Portal" />
+    
+    <!-- Google Inter Typography: Primary clean sans-serif typeface of the design system -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+    
+    <!-- Bootstrap 5.3.0 Framework for modal popups, grid utilities, and responsive helpers -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet" />
+    
+    <!-- SilverCore Design System Stylesheet: Custom CSS tokens, layouts, tables, and component classes -->
+    <link href="<%: ResolveUrl("~/Content/site.css") %>" rel="stylesheet" />
+    
+    <!-- Custom styling rule for the Place Order navigation item (distinct green active accent) -->
+    <style>
+        /* Distinct Green Active Styling for Place Order action */
+        .nav-item.nav-place-order.active {
+            background: rgba(16, 185, 129, 0.16) !important;
+            color: #10b981 !important;
+            font-weight: 600;
+        }
+        .nav-item.nav-place-order.active::before {
+            background: #10b981 !important;
+        }
+        .nav-item.nav-place-order:hover:not(.active) {
+            color: #34d399;
+        }
+    </style>
+
+    <!-- Head Content Placeholder: Allows individual child pages to append page-specific stylesheets or metadata -->
+    <asp:ContentPlaceHolder ID="HeadContent" runat="server" />
+</head>
+<body>
+    <!-- 
+        ASP.NET Server Form:
+        Encloses all customer pages to support ASP.NET postbacks, cart state preservation,
+        and standard server control event dispatching.
+    -->
+    <form id="customerForm" runat="server">
+        <div class="app-layout">
+            <!-- ==================================================================== -->
+            <!-- SECTION: CUSTOMER SIDEBAR NAVIGATION                                -->
+            <!-- Description: Navigation drawer tailored specifically for client     -->
+            <!--              commerce, order histories, and purchasing.             -->
+            <!-- ==================================================================== -->
+            <nav class="sidebar">
+                <!-- Brand Header: Displays the SilverCore icon and platform identifier -->
+                <div class="sidebar-brand">
+                    <div class="brand-logo">&#9733;</div>
+                    <div class="brand-name">SilverCore</div>
+                    <div class="brand-sub">Customer Portal</div>
+                </div>
+
+                <!-- Navigation Links: Highlight active state dynamically using code-behind GetNavClass() -->
+                <div class="sidebar-nav">
+                    <div class="nav-label">CUSTOMER MENU</div>
+                    
+                    <!-- Client Dashboard -->
+                    <a href="<%: ResolveUrl("~/Customer/Dashboard.aspx") %>" class="nav-item <%: GetNavClass("Dashboard") %>">
+                        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/>
+                            <rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/>
+                        </svg>
+                        Dashboard
+                    </a>
+                    
+                    <!-- My Orders / Transaction History -->
+                    <a href="<%: ResolveUrl("~/Customer/MyOrders.aspx") %>" class="nav-item <%: GetNavClass("MyOrders") %>">
+                        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/>
+                            <line x1="3" y1="6" x2="21" y2="6"/>
+                            <path d="M16 10a4 4 0 0 1-8 0"/>
+                        </svg>
+                        My Orders
+                    </a>
+                    
+                    <!-- Place Order: Primary conversion route with green active accent -->
+                    <a href="<%: ResolveUrl("~/Customer/PlaceOrder.aspx") %>" class="nav-item nav-place-order <%: GetNavClass("PlaceOrder") %>">
+                        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/>
+                            <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/>
+                        </svg>
+                        Place Order
+                    </a>
+                    
+                    <!-- My Account / Profile & KYC -->
+                    <a href="<%: ResolveUrl("~/Customer/MyAccount.aspx") %>" class="nav-item <%: GetNavClass("MyAccount") %>">
+                        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>
+                        </svg>
+                        My Account
+                    </a>
+                </div>
+
+                <!-- Sidebar Footer: Displays authenticated client and sign out option -->
+                <div class="sidebar-footer">
+                    <div class="user-info">
+                        <div class="user-avatar" style="background: linear-gradient(135deg, #10b981, #059669);">PM</div>
+                        <div>
+                            <div class="user-name">Priya Mehta</div>
+                            <div class="user-role">Client</div>
+                        </div>
+                    </div>
+                    <a href="<%: ResolveUrl("~/Login.aspx") %>" class="signout-btn" title="Sign out of customer portal">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/>
+                        </svg>
+                        Sign Out
+                    </a>
+                </div>
+            </nav>
+
+            <!-- ==================================================================== -->
+            <!-- SECTION: MAIN CONTENT AREA                                          -->
+            <!-- Description: Houses customer topbar with commodity tickers & body   -->
+            <!-- ==================================================================== -->
+            <div class="main-content">
+                <!-- Customer Topbar: Left side has Page Title, Right side has Live Metal Tickers -->
+                <header class="customer-topbar">
+                    <!-- Left: Page Title Heading -->
+                    <div class="page-title-block">
+                        <h1 class="page-title"><asp:Literal ID="PageTitleLiteral" runat="server" /></h1>
+                    </div>
+
+                    <!-- Right: Real-time Commodity Market Rates (Gold, Copper, MCX marker) -->
+                    <div class="metal-ticker-bar">
+                        <!-- Gold 24K Spot Rate -->
+                        <div class="metal-tick">
+                            <span class="metal-tick-name">Gold /10g</span>
+                            <span class="metal-tick-price">&#8377;73,840</span>
+                            <span class="metal-tick-change up">&#9650;630</span>
+                        </div>
+
+                        <!-- Industrial Copper Spot Rate -->
+                        <div class="metal-tick">
+                            <span class="metal-tick-name">Copper /1kg</span>
+                            <span class="metal-tick-price">&#8377;862</span>
+                            <span class="metal-tick-change down">&#9660;9</span>
+                        </div>
+
+                        <!-- Multi Commodity Exchange (MCX) Live Exchange Indicator -->
+                        <span class="mcx-label-top">&#8226; MCX</span>
+                    </div>
+                </header>
+
+                <!-- Page Body Content: Render target for specific customer page views -->
+                <main class="page-content">
+                    <asp:ContentPlaceHolder ID="MainContent" runat="server" />
+                </main>
+            </div>
+        </div>
+    </form>
+
+    <!-- ==================================================================== -->
+    <!-- SECTION: GLOBAL SCRIPTS                                              -->
+    <!-- ==================================================================== -->
+    <!-- Bootstrap 5 JavaScript Bundle (Includes Popper for dropdowns & modals) -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    
+    <!-- Chart.js 4.4.0 library for rendering spend analytics and volume trends -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    
+    <!-- SilverCore Global Application Logic (Cart calculations, modals, client scripts) -->
+    <script src="<%: ResolveUrl("~/Scripts/silvercore.js") %>"></script>
+    
+    <!-- Scripts Content Placeholder: Child pages inject page-specific cart/chart configs here -->
+    <asp:ContentPlaceHolder ID="ScriptsContent" runat="server" />
+</body>
+</html>

@@ -1,4 +1,4 @@
-<%@ Page Title="Inventory Management | SilverCore" Language="C#" MasterPageFile="~/Admin/AdminMaster.Master" AutoEventWireup="true" CodeBehind="Inventory.aspx.cs" Inherits="merchandise.Admin.Inventory" %>
+﻿<%@ Page Title="Inventory Management | SilverCore" Language="C#" MasterPageFile="~/Admin/AdminMaster.Master" AutoEventWireup="true" CodeBehind="Inventory.aspx.cs" Inherits="merchandise.Admin.Inventory" %>
 
 <%-- 
 ================================================================================
@@ -493,7 +493,7 @@
                         </div>
                         <div class="form-group">
                             <label class="form-label" for="inv-price">Price Per Unit (&#8377;)</label>
-                            <input type="number" id="inv-price" class="form-control" min="0" step="any" placeholder="Price in ₹" oninput="calcInventoryTotal()" />
+                            <input type="number" id="inv-price" class="form-control" min="0" step="any" placeholder="Price in &#8377;" oninput="calcInventoryTotal()" />
                         </div>
                     </div>
 

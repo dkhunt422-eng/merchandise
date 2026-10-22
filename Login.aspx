@@ -1,4 +1,4 @@
-<%@ Page Language="C#" AutoEventWireup="true" CodeBehind="Login.aspx.cs" Inherits="merchandise.Login" %>
+﻿<%@ Page Language="C#" AutoEventWireup="true" CodeBehind="Login.aspx.cs" Inherits="merchandise.Login" %>
 <!DOCTYPE html>
 <%-- 
     ========================================================================
@@ -18,7 +18,7 @@
 <head runat="server">
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Sign In — SilverCore Merchant Platform</title>
+    <title>Sign In &mdash; SilverCore Merchant Platform</title>
     <meta name="description" content="Sign in to SilverCore Merchant Administration and Client Commerce Portal" />
 
     <%-- Google Inter Typography --%>
@@ -68,7 +68,7 @@
            Unicode "password" font as a cross-browser fallback.
         */
         .password-field {
-            -webkit-text-security: disc; /* Chrome, Edge, Safari — shows dots */
+            -webkit-text-security: disc; /* Chrome, Edge, Safari &mdash; shows dots */
             font-family: "text-security-disc", sans-serif; /* Firefox fallback */
             letter-spacing: 2px;
         }
@@ -91,7 +91,7 @@
         <aside class="login-left">
             <%-- Brand Logo + Name --%>
             <div class="login-brand">
-                <div class="login-brand-icon">⭐</div>
+                <div class="login-brand-icon">&#9733;</div>
                 <div>
                     <div class="login-brand-name">SilverCore</div>
                     <div class="login-brand-sub">Merchant Administration Platform</div>
@@ -109,19 +109,19 @@
                 <%-- Feature Highlights --%>
                 <ul class="login-features">
                     <li>
-                        <span class="feature-check">✓</span>
+                        <span class="feature-check">&#10003;</span>
                         <span>Live MCX bullion spot rate tracking and auto-pricing</span>
                     </li>
                     <li>
-                        <span class="feature-check">✓</span>
+                        <span class="feature-check">&#10003;</span>
                         <span>Multi-purity inventory management (999 Fine, 925 Sterling, 800)</span>
                     </li>
                     <li>
-                        <span class="feature-check">✓</span>
+                        <span class="feature-check">&#10003;</span>
                         <span>Automated GST-compliant invoicing with line item calculations</span>
                     </li>
                     <li>
-                        <span class="feature-check">✓</span>
+                        <span class="feature-check">&#10003;</span>
                         <span>Dedicated client self-service portal for instantaneous order placement</span>
                     </li>
                 </ul>
@@ -178,10 +178,10 @@
                     <%-- ============================================================ --%>
                     <div class="role-tabs">
                         <button type="button" class="role-tab active" id="tab-admin">
-                            <span>🏢</span> Merchant Admin
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="vertical-align: -2px; margin-right: 6px;"><rect x="4" y="2" width="16" height="20" rx="2" ry="2"/><line x1="9" y1="22" x2="9" y2="22"/><line x1="15" y1="22" x2="15" y2="22"/><line x1="9" y1="6" x2="9" y2="6"/><line x1="15" y1="6" x2="15" y2="6"/><line x1="9" y1="10" x2="9" y2="10"/><line x1="15" y1="10" x2="15" y2="10"/><line x1="9" y1="14" x2="9" y2="14"/><line x1="15" y1="14" x2="15" y2="14"/><line x1="9" y1="18" x2="9" y2="18"/><line x1="15" y1="18" x2="15" y2="18"/></svg>Merchant Admin
                         </button>
                         <button type="button" class="role-tab" id="tab-customer">
-                            <span>🛍️</span> Customer Portal
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="vertical-align: -2px; margin-right: 6px;"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>Customer Portal
                         </button>
                     </div>
 
@@ -257,7 +257,7 @@
                             ControlToValidate="txtEmail"
                             ValidationGroup="LoginGroup"
                             ErrorMessage="Email address is required."
-                            Text="⚠ Email address is required."
+                            Text="&#9888; Email address is required."
                             CssClass="field-validator"
                             Display="Dynamic" />
 
@@ -270,7 +270,7 @@
                             ValidationGroup="LoginGroup"
                             ValidationExpression="^[a-zA-Z0-9._%+\-]+@[a-zA-Z0-9.\-]+\.[a-zA-Z]{2,}$"
                             ErrorMessage="Please enter a valid email address (e.g. user@domain.com)."
-                            Text="⚠ Please enter a valid email address."
+                            Text="&#9888; Please enter a valid email address."
                             CssClass="field-validator"
                             Display="Dynamic" />
                     </div>
@@ -293,7 +293,7 @@
                             <%-- 
                                 WHY TextMode="SingleLine" instead of "Password"?
                                 Browser security rules block JavaScript from setting .value
-                                on a type="password" input — so demo-card autofill silently fails.
+                                on a type="password" input &mdash; so demo-card autofill silently fails.
                                 We render a type="text" input and use the CSS property
                                 -webkit-text-security:disc (plus font trick for Firefox)
                                 to visually mask the characters, giving the same appearance
@@ -308,9 +308,11 @@
                                 autocomplete="current-password"
                                 ClientIDMode="Static" />
 
-                            <%-- Password show/hide toggle — handled by silvercore.js --%>
+                            <%-- Password show/hide toggle &mdash; handled by silvercore.js --%>
                             <button type="button" id="pwd-toggle" class="password-toggle"
-                                    title="Toggle password visibility">👁</button>
+                                    title="Toggle password visibility">
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="vertical-align: middle;"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                            </button>
                         </div>
 
                         <%-- RequiredFieldValidator: ensures password is not blank --%>
@@ -320,7 +322,7 @@
                             ControlToValidate="txtPassword"
                             ValidationGroup="LoginGroup"
                             ErrorMessage="Password is required."
-                            Text="⚠ Password is required."
+                            Text="&#9888; Password is required."
                             CssClass="field-validator"
                             Display="Dynamic" />
 
@@ -333,7 +335,7 @@
                             ValidationGroup="LoginGroup"
                             OnServerValidate="ValidatePasswordLength"
                             ErrorMessage="Password must be at least 6 characters."
-                            Text="⚠ Password must be at least 6 characters."
+                            Text="&#9888; Password must be at least 6 characters."
                             CssClass="field-validator"
                             Display="Dynamic" />
                     </div>

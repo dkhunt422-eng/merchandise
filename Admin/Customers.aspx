@@ -1,8 +1,8 @@
-<%@ Page Title="Customer Management | SilverCore" Language="C#" MasterPageFile="~/Admin/AdminMaster.Master" AutoEventWireup="true" CodeBehind="Customers.aspx.cs" Inherits="merchandise.Admin.Customers" %>
+﻿<%@ Page Title="Customer Management | SilverCore" Language="C#" MasterPageFile="~/Admin/AdminMaster.Master" AutoEventWireup="true" CodeBehind="Customers.aspx.cs" Inherits="merchandise.Admin.Customers" %>
 
 <%--
     ========================================================================
-    VALIDATION STRATEGY — Customers.aspx
+    VALIDATION STRATEGY &mdash; Customers.aspx
     All form validation uses ASP.NET server-side controls ONLY.
     No HTML5 required attributes. No custom JavaScript validation.
     Validators:  RequiredFieldValidator, RegularExpressionValidator, ValidationSummary
@@ -32,7 +32,7 @@
     <div class="stats-row">
         <!-- KPI Card 1: Total Onboarded Clients (Blue) -->
         <div class="stat-card blue">
-            <div class="stat-icon">👥</div>
+            <div class="stat-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></div>
             <div class="stat-label">TOTAL CLIENTS</div>
             <div class="stat-value blue">7</div>
             <div class="stat-sub">Verified institutional accounts</div>
@@ -40,7 +40,7 @@
 
         <!-- KPI Card 2: Clients with Pending Balances (Purple) -->
         <div class="stat-card purple">
-            <div class="stat-icon">⚖️</div>
+            <div class="stat-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v18M3 7l9-4 9 4M3 7l3 9a3 3 0 0 0 6 0L9 7M15 7l3 9a3 3 0 0 0 6 0l-3-9"/></svg></div>
             <div class="stat-label">WITH BALANCE</div>
             <div class="stat-value purple">4</div>
             <div class="stat-sub">Active credit accounts</div>
@@ -48,15 +48,15 @@
 
         <!-- KPI Card 3: Total Outstanding Uncollected Dues (Orange) -->
         <div class="stat-card orange">
-            <div class="stat-icon">💰</div>
+            <div class="stat-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M16 8h-6a2 2 0 1 0 0 4h4a2 2 0 1 1 0 4H8M12 6v2M12 16v2"/></svg></div>
             <div class="stat-label">OUTSTANDING</div>
-            <div class="stat-value orange">₹4.42 L</div>
+            <div class="stat-value orange">&#8377;4.42 L</div>
             <div class="stat-sub">Pending accounts receivable</div>
         </div>
 
         <!-- KPI Card 4: Aggregate Volume Traded (Green) -->
         <div class="stat-card green">
-            <div class="stat-icon">📦</div>
+            <div class="stat-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg></div>
             <div class="stat-label">TOTAL VOLUME</div>
             <div class="stat-value green">3012 kg</div>
             <div class="stat-sub">Fine silver traded lifetime</div>
@@ -73,7 +73,7 @@
         <div class="table-toolbar">
             <!-- Search Input: Target for real-time keyup filter in silvercore.js (cust-search -> customers-table) -->
             <div class="search-input-wrap" style="width: 320px;">
-                <span class="search-icon">🔍</span>
+                <span class="search-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg></span>
                 <input type="text" id="cust-search" placeholder="Search customer, contact person, city, code..." />
             </div>
 
@@ -92,7 +92,7 @@
             <span class="filter-label" style="font-weight: 400; text-transform: lowercase;">to</span>
             <input type="date" class="form-control" style="width: 160px;" value="2026-10-16" />
             <button type="button" class="btn btn-secondary btn-sm">Filter</button>
-            <button type="button" class="btn btn-icon btn-sm" title="Reset date filters">↺ Reset</button>
+            <button type="button" class="btn btn-icon btn-sm" title="Reset date filters">&#8634; Reset</button>
         </div>
 
         <!-- Primary Client Table: ID matches silvercore.js filterTable('cust-search', 'customers-table') -->
@@ -124,10 +124,10 @@
                     <td>Mumbai</td>
                     <td>+91 98200 11234</td>
                     <td>482.4</td>
-                    <td><span class="cell-amount red">₹1,24,000</span></td>
+                    <td><span class="cell-amount red">&#8377;1,24,000</span></td>
                     <td style="text-align: right;">
                         <button type="button" class="btn btn-secondary btn-sm" data-bs-toggle="modal" data-bs-target="#customerDetailModal">
-                            View →
+                            View &rarr;
                         </button>
                     </td>
                 </tr>
@@ -150,7 +150,7 @@
                     <td><span class="cell-amount green">Nil</span></td>
                     <td style="text-align: right;">
                         <button type="button" class="btn btn-secondary btn-sm" data-bs-toggle="modal" data-bs-target="#customerDetailModal">
-                            View →
+                            View &rarr;
                         </button>
                     </td>
                 </tr>
@@ -170,10 +170,10 @@
                     <td>Chennai</td>
                     <td>+97300 77890</td>
                     <td>631.2</td>
-                    <td><span class="cell-amount red">₹87,500</span></td>
+                    <td><span class="cell-amount red">&#8377;87,500</span></td>
                     <td style="text-align: right;">
                         <button type="button" class="btn btn-secondary btn-sm" data-bs-toggle="modal" data-bs-target="#customerDetailModal">
-                            View →
+                            View &rarr;
                         </button>
                     </td>
                 </tr>
@@ -193,10 +193,10 @@
                     <td>Ahmedabad</td>
                     <td>+99004 23456</td>
                     <td>95.8</td>
-                    <td><span class="cell-amount red">₹32,400</span></td>
+                    <td><span class="cell-amount red">&#8377;32,400</span></td>
                     <td style="text-align: right;">
                         <button type="button" class="btn btn-secondary btn-sm" data-bs-toggle="modal" data-bs-target="#customerDetailModal">
-                            View →
+                            View &rarr;
                         </button>
                     </td>
                 </tr>
@@ -219,7 +219,7 @@
                     <td><span class="cell-amount green">Nil</span></td>
                     <td style="text-align: right;">
                         <button type="button" class="btn btn-secondary btn-sm" data-bs-toggle="modal" data-bs-target="#customerDetailModal">
-                            View →
+                            View &rarr;
                         </button>
                     </td>
                 </tr>
@@ -239,10 +239,10 @@
                     <td>Surat</td>
                     <td>+90000 55321</td>
                     <td>527.9</td>
-                    <td><span class="cell-amount red">₹1,98,600</span></td>
+                    <td><span class="cell-amount red">&#8377;1,98,600</span></td>
                     <td style="text-align: right;">
                         <button type="button" class="btn btn-secondary btn-sm" data-bs-toggle="modal" data-bs-target="#customerDetailModal">
-                            View →
+                            View &rarr;
                         </button>
                     </td>
                 </tr>
@@ -265,7 +265,7 @@
                     <td><span class="cell-amount green">Nil</span></td>
                     <td style="text-align: right;">
                         <button type="button" class="btn btn-secondary btn-sm" data-bs-toggle="modal" data-bs-target="#customerDetailModal">
-                            View →
+                            View &rarr;
                         </button>
                     </td>
                 </tr>
@@ -407,7 +407,7 @@
                     <!-- Row 3: Initial Financial & Volume Ledger -->
                     <div class="form-row form-row-2">
                         <div class="form-group">
-                            <label class="form-label" for="txtOutstanding">Outstanding Balance (₹)</label>
+                            <label class="form-label" for="txtOutstanding">Outstanding Balance (&#8377;)</label>
                             <input type="number" id="txtOutstanding" class="form-control" placeholder="0" min="0" value="0" />
                         </div>
                         <div class="form-group">
@@ -472,7 +472,7 @@
 
     <!-- ========================================================================== -->
     <!-- MODAL 2: CUSTOMER DETAIL MODAL                                             -->
-    <!-- Trigger: "View →" button on any client table row                           -->
+    <!-- Trigger: "View &rarr;" button on any client table row                           -->
     <!-- Purpose: In-depth inspect panel for Priya Ornaments Pvt Ltd (C-1021)       -->
     <!--          showing contact meta, credit status, and complete order history.   -->
     <!-- ========================================================================== -->
@@ -487,15 +487,15 @@
                             <div style="display: flex; align-items: center; justify-content: space-between;">
                                 <div>
                                     <h4 class="modal-title" style="font-size: 18px; margin-bottom: 2px;">Priya Ornaments Pvt Ltd</h4>
-                                    <div style="font-size: 12.5px; color: var(--text-secondary);">Mumbai · Client Code: C-1021</div>
+                                    <div style="font-size: 12.5px; color: var(--text-secondary);">Mumbai &middot; Client Code: C-1021</div>
                                 </div>
                                 <!-- Modal Action Buttons -->
                                 <div style="display: flex; gap: 8px; align-items: center;">
                                     <button type="button" class="btn-download" onclick="alert('Downloading Statement for Priya Ornaments Pvt Ltd...');">
-                                        📄 Download Statement
+                                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="vertical-align:middle;margin-right:4px;"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg> Download Statement
                                     </button>
                                     <button type="button" class="btn btn-secondary btn-sm" onclick="alert('Opening customer profile editor...');">
-                                        ✏️ Edit
+                                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="vertical-align:middle;margin-right:4px;"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg> Edit
                                     </button>
                                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close" style="margin-left: 6px;"></button>
                                 </div>
@@ -526,7 +526,7 @@
                         </div>
                         <div class="meta-item">
                             <label>OUTSTANDING</label>
-                            <span class="red">₹1,24,000</span>
+                            <span class="red">&#8377;1,24,000</span>
                         </div>
                     </div>
 
@@ -540,7 +540,7 @@
                             <!-- Inline search & date filters for order history -->
                             <div style="display: flex; gap: 8px; align-items: center;">
                                 <div class="search-input-wrap" style="width: 200px;">
-                                    <span class="search-icon">🔍</span>
+                                    <span class="search-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg></span>
                                     <input type="text" placeholder="Search order ID or item..." style="font-size: 12px; padding-top: 5px; padding-bottom: 5px;" />
                                 </div>
                                 <input type="date" class="form-control" value="2026-06-01" style="font-size: 12px; padding: 5px 8px; width: 130px;" />
@@ -567,7 +567,7 @@
                                         <td class="cell-primary">ORD-8841</td>
                                         <td>2026-07-28</td>
                                         <td>Fine Silver Bars (12kg)</td>
-                                        <td class="cell-amount">₹36,800</td>
+                                        <td class="cell-amount">&#8377;36,800</td>
                                         <td><span class="badge badge-success">Delivered</span></td>
                                         <td><span class="badge badge-success">Paid</span></td>
                                     </tr>
@@ -577,7 +577,7 @@
                                         <td class="cell-primary">ORD-8762</td>
                                         <td>2026-07-10</td>
                                         <td>925 Sterling Chain Bulk</td>
-                                        <td class="cell-amount">₹58,400</td>
+                                        <td class="cell-amount">&#8377;58,400</td>
                                         <td><span class="badge badge-success">Delivered</span></td>
                                         <td><span class="badge badge-success">Paid</span></td>
                                     </tr>
@@ -586,8 +586,8 @@
                                     <tr>
                                         <td class="cell-primary">ORD-8690</td>
                                         <td>2026-06-24</td>
-                                        <td>Fine Silver Bar 1kg ×15</td>
-                                        <td class="cell-amount">₹46,200</td>
+                                        <td>Fine Silver Bar 1kg &times;15</td>
+                                        <td class="cell-amount">&#8377;46,200</td>
                                         <td><span class="badge badge-success">Delivered</span></td>
                                         <td><span class="badge badge-danger">Unpaid</span></td>
                                     </tr>
@@ -597,7 +597,7 @@
                                         <td class="cell-primary">ORD-8601</td>
                                         <td>2026-06-05</td>
                                         <td>Silver Granules 8kg</td>
-                                        <td class="cell-amount">₹77,800</td>
+                                        <td class="cell-amount">&#8377;77,800</td>
                                         <td><span class="badge badge-success">Delivered</span></td>
                                         <td><span class="badge badge-danger">Unpaid</span></td>
                                     </tr>
@@ -606,7 +606,7 @@
                             <!-- Order history summary footer -->
                             <div class="table-footer" style="display: flex; justify-content: space-between; align-items: center; font-weight: 600;">
                                 <span>4 orders</span>
-                                <span>Total: ₹2,19,200</span>
+                                <span>Total: &#8377;2,19,200</span>
                             </div>
                         </div>
                     </div>

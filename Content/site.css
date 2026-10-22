@@ -1,8 +1,8 @@
-/*
+﻿/*
  * ============================================
  * FILE: site.css
  * PURPOSE: The complete CSS design system for SilverCore.
- *          This single file styles EVERY page of the application —
+ *          This single file styles EVERY page of the application &mdash;
  *          both Admin portal and Customer portal.
  *
  * HOW IT WORKS:
@@ -13,29 +13,29 @@
  *     (sidebar, topbar, cards, tables, modals, etc.)
  *
  * SECTIONS IN THIS FILE:
- *   1.  CSS Custom Properties  — color tokens, sizing variables
- *   2.  Reset & Base           — normalize browser defaults
- *   3.  Layout                 — app grid, sidebar, main content
- *   4.  Sidebar                — dark navy left nav panel
- *   5.  Top Bar                — header with search + date
- *   6.  Stat Cards             — KPI summary cards at page top
- *   7.  Metal Price Cards      — live silver/gold/copper prices (Dashboard)
- *   8.  Cards & Panels         — generic white content cards
- *   9.  Tables                 — data tables with hover effects
- *   10. Status Badges          — colored labels (Active/Paid/Low Stock etc.)
- *   11. Buttons                — primary, secondary, outline button styles
- *   12. Form Inputs            — text fields, selects, date pickers
- *   13. Modals                 — Bootstrap modal customizations
- *   14. Charts Section         — chart card containers
- *   15. Dashboard Layout       — specific grid for overview dashboard
- *   16. Customer Portal        — topbar ticker, welcome banner, product cards
- *   17. Login Page             — split-screen login layout
- *   18. Place Order            — product catalog grid + cart panel
- *   19. Success Page           — order placed confirmation screen
- *   20. My Account Page        — customer profile layout
- *   21. Utilities              — helper classes (flex, margin, text)
+ *   1.  CSS Custom Properties  &mdash; color tokens, sizing variables
+ *   2.  Reset & Base           &mdash; normalize browser defaults
+ *   3.  Layout                 &mdash; app grid, sidebar, main content
+ *   4.  Sidebar                &mdash; dark navy left nav panel
+ *   5.  Top Bar                &mdash; header with search + date
+ *   6.  Stat Cards             &mdash; KPI summary cards at page top
+ *   7.  Metal Price Cards      &mdash; live silver/gold/copper prices (Dashboard)
+ *   8.  Cards & Panels         &mdash; generic white content cards
+ *   9.  Tables                 &mdash; data tables with hover effects
+ *   10. Status Badges          &mdash; colored labels (Active/Paid/Low Stock etc.)
+ *   11. Buttons                &mdash; primary, secondary, outline button styles
+ *   12. Form Inputs            &mdash; text fields, selects, date pickers
+ *   13. Modals                 &mdash; Bootstrap modal customizations
+ *   14. Charts Section         &mdash; chart card containers
+ *   15. Dashboard Layout       &mdash; specific grid for overview dashboard
+ *   16. Customer Portal        &mdash; topbar ticker, welcome banner, product cards
+ *   17. Login Page             &mdash; split-screen login layout
+ *   18. Place Order            &mdash; product catalog grid + cart panel
+ *   19. Success Page           &mdash; order placed confirmation screen
+ *   20. My Account Page        &mdash; customer profile layout
+ *   21. Utilities              &mdash; helper classes (flex, margin, text)
  *
- * FONTS: Uses "Inter" from Google Fonts — a modern, clean sans-serif
+ * FONTS: Uses "Inter" from Google Fonts &mdash; a modern, clean sans-serif
  * DESIGN: Matches the Figma design exactly (colors, spacing, radius)
  * ============================================
  */

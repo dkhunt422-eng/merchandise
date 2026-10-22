@@ -1,4 +1,4 @@
-<%@ Master Language="C#" AutoEventWireup="true" CodeBehind="AdminMaster.master.cs" Inherits="merchandise.Admin.AdminMaster" %>
+﻿<%@ Master Language="C#" AutoEventWireup="true" CodeBehind="AdminMaster.master.cs" Inherits="merchandise.Admin.AdminMaster" %>
 <!DOCTYPE html>
 <!-- 
     ========================================================================
@@ -16,13 +16,13 @@
 -->
 <html lang="en">
 <head runat="server">
-    <!-- Character encoding for Unicode support (currency symbols like ₹) -->
+    <!-- Character encoding for Unicode support (currency symbols like &#8377;) -->
     <meta charset="utf-8" />
     <!-- Responsive viewport directive ensures proper scaling across mobile and desktop devices -->
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     
     <!-- Dynamic page title: Reads the Title property of the child Page -->
-    <title>SilverCore — <%: Page.Title %></title>
+    <title>SilverCore &mdash; <%: Page.Title %></title>
     <meta name="description" content="SilverCore Merchant Administration Platform" />
     
     <!-- Google Inter Typography: Primary clean sans-serif typeface of the design system -->
@@ -53,7 +53,7 @@
             <nav class="sidebar">
                 <!-- Brand Header: Displays the SilverCore icon and platform identifier -->
                 <div class="sidebar-brand">
-                    <div class="brand-logo">⭐</div>
+                    <div class="brand-logo">&#9733;</div>
                     <div class="brand-name">SilverCore</div>
                     <div class="brand-sub">Merchant Admin</div>
                 </div>
@@ -155,7 +155,7 @@
                         <!-- Live Date Display (populated automatically via silvercore.js) -->
                         <span class="topbar-date" id="topbar-date"></span>
                         <!-- Notification trigger -->
-                        <button type="button" class="bell-btn" title="System Notifications">🔔</button>
+                        <button type="button" class="bell-btn" title="System Notifications"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="vertical-align: middle;"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg></button>
                     </div>
                 </header>
 

@@ -1,4 +1,4 @@
-<%@ Page Title="Invoices | SilverCore" Language="C#" MasterPageFile="~/Admin/AdminMaster.Master" AutoEventWireup="true" CodeBehind="Invoices.aspx.cs" Inherits="merchandise.Admin.Invoices" %>
+﻿<%@ Page Title="Invoices | SilverCore" Language="C#" MasterPageFile="~/Admin/AdminMaster.Master" AutoEventWireup="true" CodeBehind="Invoices.aspx.cs" Inherits="merchandise.Admin.Invoices" %>
 
 <%-- 
     ========================================================================
@@ -137,7 +137,7 @@
                     <td><span class="cell-link" onclick="openInvoicePreview('INV-1001')">INV-1001</span></td>
                     <td>
                         <div class="cell-primary">Priya Ornaments</div>
-                        <div class="cell-secondary">Client #C-102X · Mumbai</div>
+                        <div class="cell-secondary">Client #C-102X &middot; Mumbai</div>
                     </td>
                     <td>925 Sterling Chain &times;10, Filigree Pendant &times;20</td>
                     <td>2026-07-28</td>
@@ -158,7 +158,7 @@
                     <td><span class="cell-link" onclick="openInvoicePreview('INV-1002')">INV-1002</span></td>
                     <td>
                         <div class="cell-primary">S.K. Bullion Corp.</div>
-                        <div class="cell-secondary">Client #C-104B · Delhi</div>
+                        <div class="cell-secondary">Client #C-104B &middot; Delhi</div>
                     </td>
                     <td>999 Fine Silver Bar 1kg &times;40</td>
                     <td>2026-07-22</td>
@@ -179,7 +179,7 @@
                     <td><span class="cell-link" onclick="openInvoicePreview('INV-1003')">INV-1003</span></td>
                     <td>
                         <div class="cell-primary">Anand Jewellers</div>
-                        <div class="cell-secondary">Client #C-108A · Ahmedabad</div>
+                        <div class="cell-secondary">Client #C-108A &middot; Ahmedabad</div>
                     </td>
                     <td>925 Sterling Bracelet Set &times;12</td>
                     <td>2026-08-01</td>
@@ -200,7 +200,7 @@
                     <td><span class="cell-link" onclick="openInvoicePreview('INV-1004')">INV-1004</span></td>
                     <td>
                         <div class="cell-primary">Nakoda Silver</div>
-                        <div class="cell-secondary">Client #C-112Z · Surat</div>
+                        <div class="cell-secondary">Client #C-112Z &middot; Surat</div>
                     </td>
                     <td>Fine Silver Granules 5kg</td>
                     <td>2026-07-10</td>
@@ -221,7 +221,7 @@
                     <td><span class="cell-link" onclick="openInvoicePreview('INV-1005')">INV-1005</span></td>
                     <td>
                         <div class="cell-primary">Heritage Silverware</div>
-                        <div class="cell-secondary">Client #C-119F · Jaipur</div>
+                        <div class="cell-secondary">Client #C-119F &middot; Jaipur</div>
                     </td>
                     <td>Dinner Spoon Set &times;6, Tea Service &times;2</td>
                     <td>2026-07-30</td>
@@ -505,7 +505,7 @@
             }
 
             const total = document.getElementById('inv-total').textContent;
-            if (total === '₹0' || total === '0') {
+            if (total === '&#8377;0' || total === '0') {
                 alert('Please select at least one line item with a valid quantity.');
                 return;
             }
