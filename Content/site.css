@@ -1,4 +1,4 @@
-﻿/*
+/*
  * ============================================
  * FILE: site.css
  * PURPOSE: The complete CSS design system for SilverCore.
@@ -26,8 +26,7 @@
  *   11. Buttons                &mdash; primary, secondary, outline button styles
  *   12. Form Inputs            &mdash; text fields, selects, date pickers
  *   13. Modals                 &mdash; Bootstrap modal customizations
- *   14. Charts Section         &mdash; chart card containers
- *   15. Dashboard Layout       &mdash; specific grid for overview dashboard
+ *   14. Dashboard Layout       &mdash; specific grid for overview dashboard
  *   16. Customer Portal        &mdash; topbar ticker, welcome banner, product cards
  *   17. Login Page             &mdash; split-screen login layout
  *   18. Place Order            &mdash; product catalog grid + cart panel
@@ -1045,42 +1044,6 @@ input[type="date"]:focus {
 }
 
 .total-preview strong { color: var(--primary); font-weight: 700; }
-
-/* ============================================
-   CHARTS SECTION
-   ============================================ */
-.charts-row {
-    display: grid;
-    grid-template-columns: 1fr 340px;
-    gap: 16px;
-    margin-bottom: 24px;
-}
-
-.chart-card {
-    background: var(--bg-card);
-    border-radius: var(--radius);
-    border: 1px solid var(--border);
-    box-shadow: var(--shadow-sm);
-    padding: 20px;
-}
-
-.chart-title {
-    font-size: 14px;
-    font-weight: 700;
-    color: var(--text-primary);
-    margin-bottom: 3px;
-}
-
-.chart-sub {
-    font-size: 12px;
-    color: var(--text-secondary);
-    margin-bottom: 16px;
-}
-
-.chart-container {
-    height: 200px;
-    position: relative;
-}
 
 /* ============================================
    DASHBOARD BOTTOM ROW

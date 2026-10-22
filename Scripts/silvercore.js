@@ -1,11 +1,10 @@
-﻿/*
+/*
  * ============================================
  * FILE: silvercore.js
  * PURPOSE: Main JavaScript file for SilverCore Merchant Administration Platform.
  *          This file handles ALL client-side interactivity:
  *          - Login page tab switching and demo account autofill
  *          - Dynamic date display in topbar
- *          - Chart.js chart initialization (sales trend, category mix, spend history)
  *          - Workforce department filter tabs
  *          - Invoice modal with live GST calculation
  *          - Inventory total value preview
@@ -122,156 +121,7 @@ function initTopbarDate() {
 
 
 /* ====================================================
-   SECTION 3: ADMIN DASHBOARD CHARTS
-   Uses the Chart.js library (loaded from CDN) to draw:
-   1. Sales Trend Line Chart &mdash; monthly revenue for 2026
-   2. Category Mix Horizontal Bar Chart &mdash; stock by category
-   These charts appear on the Admin Overview Dashboard page.
-   ==================================================== */
-function initDashboardCharts() {
-
-    /* ------- Chart 1: Sales Trend (Line Chart) -------
-       Shows monthly revenue in crores (&#8377; Cr) for Jan&ndash;Oct 2026.
-       The canvas element with id="salesChart" is defined in Dashboard.aspx */
-    const salesCtx = document.getElementById('salesChart');
-    if (salesCtx && typeof Chart !== 'undefined') {
-        new Chart(salesCtx, {
-            type: 'line', // line chart type
-            data: {
-                // X-axis labels (months)
-                labels: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
-                datasets: [{
-                    label: 'Revenue (\u20B9 Cr)',
-                    // Y-axis data values (null means no data yet for those months)
-                    data: [4.2, 4.8, 5.1, 4.6, 5.8, 6.2, 6.8, 7.1, 7.4, 7.8, null, null],
-                    borderColor: '#3b5bdb',                    // blue line color
-                    backgroundColor: 'rgba(59,91,219,0.08)',   // light blue fill under line
-                    borderWidth: 2.5,
-                    tension: 0.4,   // curve smoothness (0=straight, 1=very curved)
-                    fill: true,     // fill area under the line
-                    pointRadius: 0, // hide data point dots (cleaner look)
-                    pointHoverRadius: 5 // show dot when hovering
-                }]
-            },
-            options: {
-                responsive: true,            // chart resizes with container
-                maintainAspectRatio: false,  // allows custom height via CSS
-                plugins: { legend: { display: false } }, // hide legend (label not needed)
-                scales: {
-                    x: {
-                        grid: { display: false }, // no vertical grid lines
-                        ticks: { font: { size: 11 }, color: '#94a3b8' }
-                    },
-                    y: {
-                        grid: { color: '#f1f5f9' }, // light horizontal grid lines
-                        ticks: { font: { size: 11 }, color: '#94a3b8' },
-                        min: 0,
-                        max: 9
-                    }
-                }
-            }
-        });
-    }
-
-    /* ------- Chart 2: Category Mix (Horizontal Bar Chart) -------
-       Shows how many units are in each silver product category.
-       Uses indexAxis: 'y' to make bars go horizontally.
-       The canvas element id="categoryChart" is in Dashboard.aspx */
-    const catCtx = document.getElementById('categoryChart');
-    if (catCtx && typeof Chart !== 'undefined') {
-        new Chart(catCtx, {
-            type: 'bar', // bar chart type
-            data: {
-                labels: ['Bullion', 'Coins', 'Jewelry', 'Utensils', 'Granules'], // category names
-                datasets: [{
-                    data: [2096, 640, 323, 189, 38], // number of units per category
-                    backgroundColor: '#3b5bdb',  // uniform blue color for all bars
-                    borderRadius: 4,             // rounded bar corners
-                    borderSkipped: false,        // round all sides
-                    barThickness: 14,            // fixed bar height in pixels
-                }]
-            },
-            options: {
-                responsive: true,
-                maintainAspectRatio: false,
-                indexAxis: 'y', // KEY: makes bars horizontal instead of vertical
-                plugins: { legend: { display: false } },
-                scales: {
-                    x: {
-                        grid: { color: '#f1f5f9' },
-                        ticks: { font: { size: 11 }, color: '#94a3b8' }
-                    },
-                    y: {
-                        grid: { display: false },
-                        ticks: { font: { size: 11 }, color: '#64748b' }
-                    }
-                }
-            }
-        });
-    }
-}
-
-
-/* ====================================================
-   SECTION 4: CUSTOMER DASHBOARD SPEND CHART
-   Draws a green area line chart showing monthly order
-   spend history for the logged-in customer (Priya Mehta).
-   Appears on the Customer Portal Dashboard page.
-   ==================================================== */
-function initCustomerChart() {
-    // Find the canvas element for the customer spend history chart
-    const ctx = document.getElementById('spendChart');
-    if (!ctx || typeof Chart === 'undefined') return; // exit if not on customer dashboard
-
-    new Chart(ctx, {
-        type: 'line',
-        data: {
-            labels: ['Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul'], // 6 months shown
-            datasets: [{
-                label: 'Order Value (\u20B9)',
-                // Monthly order values in Indian Rupees
-                data: [35000, 46200, 62000, 38400, 124000, 88000],
-                borderColor: '#10b981',                    // green line (customer theme)
-                backgroundColor: 'rgba(16,185,129,0.08)', // light green fill
-                borderWidth: 2.5,
-                tension: 0.4,  // smooth curve
-                fill: true,
-                pointRadius: 0,
-                pointHoverRadius: 5,
-                pointHoverBackgroundColor: '#10b981'
-            }]
-        },
-        options: {
-            responsive: true,
-            maintainAspectRatio: false,
-            plugins: { legend: { display: false } },
-            scales: {
-                x: {
-                    grid: { display: false },
-                    ticks: { font: { size: 11 }, color: '#94a3b8' }
-                },
-                y: {
-                    grid: { color: '#f1f5f9' },
-                    ticks: {
-                        font: { size: 11 },
-                        color: '#94a3b8',
-                        // Custom formatter: converts raw numbers to readable format
-                        // e.g., 100000 becomes &#8377;1L, 35000 becomes &#8377;35K
-                        callback: function(v) {
-                            if (v >= 100000) return '\u20B9' + (v/100000).toFixed(0) + 'L';
-                            if (v >= 1000) return '\u20B9' + (v/1000).toFixed(0) + 'K';
-                            return '\u20B9' + v;
-                        }
-                    }
-                }
-            }
-        }
-    });
-}
-
-
-/* ====================================================
-   SECTION 5: WORKFORCE DEPARTMENT FILTER TABS
+   SECTION 3: WORKFORCE DEPARTMENT FILTER TABS
    On the Workforce page, clicking a department tab
    (Operations, Quality, Sales, etc.) shows only employees
    from that department and hides all others.
@@ -653,12 +503,6 @@ document.addEventListener('DOMContentLoaded', function () {
 
     // Show today's date in the topbar on all pages
     initTopbarDate();
-
-    // Initialize admin dashboard charts (only runs if canvas elements exist)
-    initDashboardCharts();
-
-    // Initialize customer spend chart (only runs on customer dashboard)
-    initCustomerChart();
 
     // Initialize workforce department filter tabs
     initDeptTabs();

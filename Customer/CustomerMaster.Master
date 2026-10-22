@@ -1,4 +1,4 @@
-﻿<%@ Master Language="C#" AutoEventWireup="true" CodeBehind="CustomerMaster.master.cs" Inherits="merchandise.Customer.CustomerMaster" %>
+<%@ Master Language="C#" AutoEventWireup="true" CodeBehind="CustomerMaster.master.cs" Inherits="merchandise.Customer.CustomerMaster" %>
 <!DOCTYPE html>
 <!-- 
     ========================================================================
@@ -13,7 +13,7 @@
       2. Customer Topbar featuring live commodity prices (Gold, Copper, and MCX marker)
          alongside the active page title.
       3. User identification displaying current authenticated client (Priya Mehta).
-      4. ContentPlaceHolders for modular view injection and chart script loading.
+      4. ContentPlaceHolders for modular view injection and client script loading.
     ========================================================================
 -->
 <html lang="en">
@@ -181,14 +181,10 @@
     <!-- ==================================================================== -->
     <!-- Bootstrap 5 JavaScript Bundle (Includes Popper for dropdowns & modals) -->
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
-    
-    <!-- Chart.js 4.4.0 library for rendering spend analytics and volume trends -->
-    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
-    
     <!-- SilverCore Global Application Logic (Cart calculations, modals, client scripts) -->
     <script src="<%: ResolveUrl("~/Scripts/silvercore.js") %>"></script>
     
-    <!-- Scripts Content Placeholder: Child pages inject page-specific cart/chart configs here -->
+    <!-- Scripts Content Placeholder: Child pages inject page-specific configs here -->
     <asp:ContentPlaceHolder ID="ScriptsContent" runat="server" />
 </body>
 </html>

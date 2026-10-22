@@ -85,7 +85,7 @@
     <Content Include="Admin\Workforce.aspx" />
     <!-- Invoice list with create invoice modal and live GST calculator -->
     <Content Include="Admin\Invoices.aspx" />
-    <!-- Customer portal: dashboard with spend chart and recent orders -->
+    <!-- Customer portal: dashboard with welcome banner and recent orders -->
     <Content Include="Customer\Dashboard.aspx" />
     <!-- Customer portal: full order history with status and payment filters -->
     <Content Include="Customer\MyOrders.aspx" />
@@ -133,7 +133,7 @@
       <DependentUpon>Invoices.aspx</DependentUpon>
       <SubType>ASPXCodeBehind</SubType>
     </Compile>
-    <!-- Customer Dashboard: welcome banner, spend chart, recent orders -->
+    <!-- Customer Dashboard: welcome banner, recent orders -->
     <Compile Include="Customer\Dashboard.aspx.cs">
       <DependentUpon>Dashboard.aspx</DependentUpon>
       <SubType>ASPXCodeBehind</SubType>

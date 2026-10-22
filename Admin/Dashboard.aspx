@@ -1,4 +1,4 @@
-﻿<%@ Page Title="Overview Dashboard | SilverCore" Language="C#" MasterPageFile="~/Admin/AdminMaster.Master" AutoEventWireup="true" CodeBehind="Dashboard.aspx.cs" Inherits="merchandise.Admin.Dashboard" %>
+<%@ Page Title="Overview Dashboard | SilverCore" Language="C#" MasterPageFile="~/Admin/AdminMaster.Master" AutoEventWireup="true" CodeBehind="Dashboard.aspx.cs" Inherits="merchandise.Admin.Dashboard" %>
 
 <%-- 
 ================================================================================
@@ -6,13 +6,11 @@
  PAGE: Admin/Dashboard.aspx
  PURPOSE: Executive Overview Dashboard for SilverCore Administration.
           Displays real-time metal spot prices (Silver, Gold, Copper),
-          key performance indicators (KPIs), analytical charts (Sales trend
-          and Category mix), recent order activities, quick action shortcuts,
-          and a live MCX commodity market ticker.
+          key performance indicators (KPIs), recent order activities,
+          quick action shortcuts, and a live MCX commodity market ticker.
  DESIGN RATIONALE:
           - High-contrast visual hierarchy for at-a-glance business monitoring.
           - Responsive CSS grid layouts matching the SilverCore Design System.
-          - Lightweight client-side chart integration via Chart.js.
 ================================================================================
 --%>
 
@@ -153,37 +151,7 @@
 
 
     <!-- ========================================================================== -->
-    <!-- SECTION 3: ANALYTICAL VISUALIZATION (CHARTS ROW)                           -->
-    <!-- Purpose: Graphic representation of annual financial trajectory and product  -->
-    <!--          portfolio diversification. Initialized by ~/Scripts/silvercore.js  -->
-    <!-- ========================================================================== -->
-    <div class="charts-row" aria-label="Analytical Visualizations">
-
-        <!-- LEFT CHART: SALES TREND (2026) -->
-        <!-- Renders a responsive line chart plotting monthly revenue in Crores (INR) -->
-        <div class="chart-card">
-            <div class="chart-title">Sales Trend &ndash; 2026</div>
-            <div class="chart-sub">Monthly bullion, jewelry, and silverware revenue trajectory in &#8377; Crores</div>
-            <div style="position: relative; height: 200px; width: 100%;">
-                <canvas id="salesChart" class="chart-container" aria-label="Sales Trend Chart" role="img"></canvas>
-            </div>
-        </div>
-
-        <!-- RIGHT CHART: CATEGORY MIX -->
-        <!-- Renders a horizontal bar chart displaying physical inventory weight by category -->
-        <div class="chart-card">
-            <div class="chart-title">Category Mix</div>
-            <div class="chart-sub">Distribution of stock on hand across merchandise categories (kg)</div>
-            <div style="position: relative; height: 200px; width: 100%;">
-                <canvas id="categoryChart" class="chart-container" aria-label="Category Mix Chart" role="img"></canvas>
-            </div>
-        </div>
-
-    </div><!-- End Charts Row -->
-
-
-    <!-- ========================================================================== -->
-    <!-- SECTION 4: OPERATIONAL ACTIVITY & ACTIONS (BOTTOM ROW)                     -->
+    <!-- SECTION 3: OPERATIONAL ACTIVITY & ACTIONS (BOTTOM ROW)                     -->
     <!-- Purpose: Split layout containing recent orders for rapid audit on the left, -->
     <!--          and quick action triggers plus MCX spot ticker on the right.       -->
     <!-- ========================================================================== -->
