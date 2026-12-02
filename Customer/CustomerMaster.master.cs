@@ -1,6 +1,9 @@
 using System;
+using System.Linq;
+using System.Web;
 using System.Web.UI;
 using System.Web.UI.WebControls;
+using merchandise.Data;
 
 namespace merchandise.Customer
 {
@@ -19,6 +22,12 @@ namespace merchandise.Customer
 
         /// <summary>Bound to: &lt;asp:Literal ID="PageTitleLiteral" runat="server" /&gt; in CustomerMaster.Master</summary>
         protected Literal PageTitleLiteral;
+
+        public string ActiveUserName => HttpUtility.HtmlEncode(Session["UserName"] as string ?? "Priya Mehta");
+        public string ActiveUserAvatar => HttpUtility.HtmlEncode(Session["UserAvatar"] as string ?? "PM");
+
+        public SpotRateDto GoldRate { get; private set; }
+        public SpotRateDto CopperRate { get; private set; }
 
         /// <summary>
         /// PageTitle: Exposes a strongly-typed string property allowing child customer pages
@@ -43,6 +52,17 @@ namespace merchandise.Customer
             if (string.IsNullOrEmpty(PageTitleLiteral.Text))
             {
                 PageTitleLiteral.Text = Page.Title ?? "Customer Portal";
+            }
+
+            try
+            {
+                var rates = SilverCoreRepository.GetSpotRates();
+                GoldRate = rates.FirstOrDefault(r => r.Metal.Equals("GOLD", StringComparison.OrdinalIgnoreCase));
+                CopperRate = rates.FirstOrDefault(r => r.Metal.Equals("COPPER", StringComparison.OrdinalIgnoreCase));
+            }
+            catch
+            {
+                // Keep safe null fallback if DB offline
             }
         }
 

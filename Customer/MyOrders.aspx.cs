@@ -1,155 +1,75 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
+using System.Web.Script.Serialization;
 using System.Web.UI;
+using merchandise.Data;
 
 namespace merchandise.Customer
 {
     /// <summary>
     /// MyOrders: Code-behind class for the SilverCore Client Portal Order History view.
-    /// In the ASP.NET Web Forms model, this class coordinates server-side page lifecycle execution,
-    /// populates the client order ledger data structures, and configures master page layout chrome.
+    /// Fetches the authenticated client's orders and itemized packing slips from SilverCoreDB.
     /// </summary>
     public partial class MyOrders : Page
     {
-        /// <summary>
-        /// CustomerOrderRecord: Domain model representing an individual customer purchase order.
-        /// Encapsulates order identity, transaction date, commodity description, invoice value,
-        /// logistics fulfillment state, and financial settlement status.
-        /// </summary>
-        public class CustomerOrderRecord
-        {
-            /// <summary>Unique order code (e.g., ORD-8841)</summary>
-            public string OrderId { get; set; }
+        public List<OrderDto> OrderList { get; private set; } = new List<OrderDto>();
+        public int TotalOrders { get; private set; }
+        public int DeliveredCount { get; private set; }
+        public int CompletionRate { get; private set; }
+        public int InTransitCount { get; private set; }
+        public string UnpaidAmountCompact { get; private set; } = "0";
+        public int UnpaidCount { get; private set; }
+        public string OrdersJson { get; private set; } = "{}";
 
-            /// <summary>Date the order transaction occurred</summary>
-            public DateTime OrderDate { get; set; }
-
-            /// <summary>Description of bullion, granules, or silver articles ordered</summary>
-            public string Description { get; set; }
-
-            /// <summary>Total monetary amount in INR</summary>
-            public decimal Amount { get; set; }
-
-            /// <summary>Fulfillment status: "Delivered", "In Transit", or "Pending"</summary>
-            public string Status { get; set; }
-
-            /// <summary>Payment settlement status: "Paid" or "Unpaid"</summary>
-            public string PaymentStatus { get; set; }
-
-            /// <summary>CSS class for fulfillment status badge</summary>
-            public string StatusBadgeClass { get; set; }
-
-            /// <summary>CSS class for payment status badge</summary>
-            public string PaymentBadgeClass { get; set; }
-        }
-
-        /// <summary>
-        /// OrderList: In-memory collection of all orders placed by the current client (Priya Ornaments).
-        /// In production, this would be retrieved from a relational database using an ORM or stored procedure.
-        /// </summary>
-        public List<CustomerOrderRecord> OrderList { get; private set; }
-
-        /// <summary>
-        /// Page_Load: Standard ASP.NET lifecycle event invoked when the page is requested.
-        /// Sets up the topbar title via CustomerMaster and populates the historical orders model.
-        /// </summary>
-        /// <param name="sender">The source of the event.</param>
-        /// <param name="e">Event arguments.</param>
         protected void Page_Load(object sender, EventArgs e)
         {
-            // -------------------------------------------------------------
-            // Step 1: Bind page title to CustomerMaster topbar
-            // -------------------------------------------------------------
-            var master = Master as CustomerMaster;
-            if (master != null)
+            if (Master is CustomerMaster master)
             {
                 master.PageTitle = "My Orders";
             }
 
-            // -------------------------------------------------------------
-            // Step 2: Initialize realistic transaction data on initial GET
-            // -------------------------------------------------------------
-            if (!IsPostBack)
-            {
-                InitializeOrdersData();
-            }
+            BindCustomerOrders();
         }
 
-        /// <summary>
-        /// InitializeOrdersData: Hydrates the strongly-typed order list with 6 realistic transactions
-        /// encompassing silver bars, machine chains, granules, bangle sets, and medallions.
-        /// </summary>
-        private void InitializeOrdersData()
+        private void BindCustomerOrders()
         {
-            OrderList = new List<CustomerOrderRecord>
-            {
-                new CustomerOrderRecord
+            int customerId = Session["CustomerId"] is int id ? id : 1;
+            OrderList = SilverCoreRepository.GetOrders(customerId);
+
+            TotalOrders = OrderList.Count;
+            DeliveredCount = OrderList.Count(o => o.FulfillmentStatus == "Delivered");
+            CompletionRate = TotalOrders > 0 ? (int)Math.Round(DeliveredCount * 100.0 / TotalOrders) : 0;
+            InTransitCount = OrderList.Count(o => o.FulfillmentStatus == "In Transit");
+
+            var unpaidList = OrderList.Where(o => o.PaymentStatus != "Paid").ToList();
+            UnpaidCount = unpaidList.Count;
+            UnpaidAmountCompact = SilverCoreRepository.FormatInrCompact(unpaidList.Sum(o => o.TotalAmount));
+
+            var map = OrderList.ToDictionary(
+                o => o.OrderNumber,
+                o => new
                 {
-                    OrderId = "ORD-8841",
-                    OrderDate = new DateTime(2026, 7, 28),
-                    Description = "Fine Silver Bars (12kg)",
-                    Amount = 36800.00m,
-                    Status = "Delivered",
-                    PaymentStatus = "Paid",
-                    StatusBadgeClass = "badge-success",
-                    PaymentBadgeClass = "badge-success"
-                },
-                new CustomerOrderRecord
-                {
-                    OrderId = "ORD-8762",
-                    OrderDate = new DateTime(2026, 7, 10),
-                    Description = "925 Sterling Chain Bulk",
-                    Amount = 58400.00m,
-                    Status = "Delivered",
-                    PaymentStatus = "Paid",
-                    StatusBadgeClass = "badge-success",
-                    PaymentBadgeClass = "badge-success"
-                },
-                new CustomerOrderRecord
-                {
-                    OrderId = "ORD-8690",
-                    OrderDate = new DateTime(2026, 6, 24),
-                    Description = "Fine Silver Bar 1kg ×15",
-                    Amount = 46200.00m,
-                    Status = "Delivered",
-                    PaymentStatus = "Unpaid",
-                    StatusBadgeClass = "badge-success",
-                    PaymentBadgeClass = "badge-danger"
-                },
-                new CustomerOrderRecord
-                {
-                    OrderId = "ORD-8601",
-                    OrderDate = new DateTime(2026, 6, 5),
-                    Description = "Silver Granules 8kg",
-                    Amount = 77800.00m,
-                    Status = "Delivered",
-                    PaymentStatus = "Unpaid",
-                    StatusBadgeClass = "badge-success",
-                    PaymentBadgeClass = "badge-danger"
-                },
-                new CustomerOrderRecord
-                {
-                    OrderId = "ORD-8512",
-                    OrderDate = new DateTime(2026, 5, 18),
-                    Description = "925 Sterling Bracelet Set ×20",
-                    Amount = 38400.00m,
-                    Status = "Delivered",
-                    PaymentStatus = "Paid",
-                    StatusBadgeClass = "badge-success",
-                    PaymentBadgeClass = "badge-success"
-                },
-                new CustomerOrderRecord
-                {
-                    OrderId = "ORD-8430",
-                    OrderDate = new DateTime(2026, 4, 30),
-                    Description = "Fine Silver Rounds 200oz",
-                    Amount = 62000.00m,
-                    Status = "Delivered",
-                    PaymentStatus = "Paid",
-                    StatusBadgeClass = "badge-success",
-                    PaymentBadgeClass = "badge-success"
-                }
-            };
+                    orderNumber = o.OrderNumber,
+                    orderDate = o.OrderDate.ToString("yyyy-MM-dd"),
+                    estDelivery = o.EstDeliveryDate,
+                    description = o.Description,
+                    totalAmount = o.TotalAmount,
+                    fulfillmentStatus = o.FulfillmentStatus,
+                    paymentStatus = o.PaymentStatus,
+                    dispatchSlip = o.DispatchSlip,
+                    courier = o.CourierPartner,
+                    items = o.Items.Select(x => new
+                    {
+                        name = x.ItemName,
+                        purity = x.Purity,
+                        qty = x.Quantity,
+                        unitPrice = x.UnitPrice,
+                        lineTotal = x.LineTotal
+                    }).ToList()
+                });
+
+            OrdersJson = new JavaScriptSerializer().Serialize(map);
         }
     }
 }
