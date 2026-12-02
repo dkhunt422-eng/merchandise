@@ -2,6 +2,7 @@ using System;
 using System.Web;
 using System.Web.UI;
 using System.Web.UI.WebControls;
+using merchandise.Data;
 
 namespace merchandise
 {
@@ -60,6 +61,13 @@ namespace merchandise
         {
             if (!IsPostBack)
             {
+                // If user clicked Sign Out, clear all server-side session state
+                if (Request.QueryString["logout"] == "1")
+                {
+                    Session.Clear();
+                    Session.Abandon();
+                }
+
                 // Fresh page load — ensure error panel is hidden
                 pnlError.Visible = false;
             }
@@ -116,49 +124,36 @@ namespace merchandise
             string email = (txtEmail.Text ?? string.Empty).Trim();
             string password = (txtPassword.Text ?? string.Empty).Trim();
 
-            // Read the hidden role field from the form POST
-            string selectedRole = (Request.Form["selectedRole"] ?? "admin").Trim().ToLowerInvariant();
-
-            // Determine portal access level based on email pattern and role tab
-            string emailLower = email.ToLowerInvariant();
-            bool isAdmin;
-
-            if (emailLower.Contains("admin") || emailLower.Contains("vikram") || emailLower.StartsWith("admin@"))
+            // Authenticate user against dbo.tbl_Users in SilverCoreDB via parameterized ADO.NET query
+            UserDto authenticatedUser = SilverCoreRepository.AuthenticateUser(email, password);
+            if (authenticatedUser == null)
             {
-                // Email pattern identifies this as an administrator account
-                isAdmin = true;
-            }
-            else if (emailLower.Contains("priya") || emailLower.Contains("arjun") ||
-                     emailLower.Contains("client") || emailLower.Contains("customer"))
-            {
-                // Email pattern identifies this as a customer/client account
-                isAdmin = false;
-            }
-            else
-            {
-                // Fall back to the role tab that was active when Sign In was clicked
-                isAdmin = (selectedRole == "admin");
+                ShowError("Invalid email address or password. Please verify your credentials or click a Demo Account card.");
+                return;
             }
 
-            // Store authentication context in ASP.NET Session state.
-            // Session is server-side storage (not visible to the browser).
-            Session["UserEmail"] = email;
+            // Store authentication context in ASP.NET Session state (server-side storage)
+            Session["UserId"] = authenticatedUser.UserId;
+            Session["UserEmail"] = authenticatedUser.Email;
+            Session["UserRole"] = authenticatedUser.Role;
+            Session["UserName"] = authenticatedUser.FullName;
+            Session["UserAvatar"] = authenticatedUser.AvatarInitial;
 
-            if (isAdmin)
+            bool isAdminOrStaff = authenticatedUser.Role.Equals("Admin", StringComparison.OrdinalIgnoreCase)
+                               || authenticatedUser.Role.Equals("Staff", StringComparison.OrdinalIgnoreCase);
+
+            if (isAdminOrStaff)
             {
-                Session["UserRole"] = "Admin";
-                Session["UserName"] = emailLower.Contains("vikram") ? "Vikram Shah" : "Rajan Kapoor";
-                Session["UserAvatar"] = emailLower.Contains("vikram") ? "VS" : "RK";
-
                 // Response.Redirect sends HTTP 302 to the Admin dashboard
                 Response.Redirect("~/Admin/Dashboard.aspx", false);
                 Context.ApplicationInstance.CompleteRequest();
             }
             else
             {
-                Session["UserRole"] = "Customer";
-                Session["UserName"] = emailLower.Contains("arjun") ? "Arjun Verma" : "Priya Mehta";
-                Session["UserAvatar"] = emailLower.Contains("arjun") ? "AV" : "PM";
+                // Store linked customer account ID for personalized Customer Portal queries
+                Session["CustomerId"] = authenticatedUser.CustomerId ?? 1;
+                Session["CustomerCode"] = authenticatedUser.CustomerCode ?? "C-1021";
+                Session["CompanyName"] = authenticatedUser.CompanyName ?? authenticatedUser.FullName;
 
                 // Redirect to the Customer portal dashboard
                 Response.Redirect("~/Customer/Dashboard.aspx", false);

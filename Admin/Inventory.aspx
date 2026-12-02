@@ -1,23 +1,21 @@
-﻿<%@ Page Title="Inventory Management | SilverCore" Language="C#" MasterPageFile="~/Admin/AdminMaster.Master" AutoEventWireup="true" CodeBehind="Inventory.aspx.cs" Inherits="merchandise.Admin.Inventory" %>
+<%@ Page Title="Inventory Management | SilverCore" Language="C#" MasterPageFile="~/Admin/AdminMaster.Master" AutoEventWireup="true" CodeBehind="Inventory.aspx.cs" Inherits="merchandise.Admin.Inventory" %>
+<%@ Import Namespace="merchandise.Data" %>
 
 <%-- 
 ================================================================================
  SILVERCORE JEWELRY MANAGEMENT SYSTEM
  PAGE: Admin/Inventory.aspx
  PURPOSE: Comprehensive Inventory, Stock Control, and Workshop Manufacturing Tracking.
-          Provides bullion and jewelry merchants with SKU tracking, stock level KPIs,
-          real-time search and multi-criteria filtering, inventory valuation,
-          and specialized workshop manufacturing details (Tuch, Fine weight, Labour).
- DESIGN RATIONALE:
-          - Responsive tabular display with purity badges and stock condition alerts.
-          - Interactive Bootstrap 5 modals for Item Registration and Editing.
-          - Built-in workshop manufacturing calculation fields for Indian bullion trade (Aapel/Aavel/Tuch).
+          Backed by SilverCoreDB (tbl_Inventory + tbl_WorkshopDetails).
+ VALIDATION STRATEGY:
+          - 100% ASP.NET Server-Side Validation Controls ONLY (RequiredFieldValidator,
+            RangeValidator, ValidationSummary, asp:Button with ValidationGroup).
+          - Zero HTML5 'required' attributes. Zero custom JavaScript form validation.
 ================================================================================
 --%>
 
 <asp:Content ID="ContentHead" ContentPlaceHolderID="HeadContent" runat="server">
     <style>
-        /* Table badge adjustments for stock inventory */
         .table-action-btn {
             padding: 4px 8px;
             font-size: 11.5px;
@@ -34,6 +32,9 @@
             color: var(--primary);
             background: var(--primary-light);
         }
+        .field-validator { display: block; font-size: 11.5px; color: #dc3545; margin-top: 4px; font-weight: 500; }
+        .validation-summary-errors { background: #fff3cd; border: 1px solid #ffc107; border-radius: 6px; padding: 10px 14px; margin-bottom: 14px; font-size: 12.5px; color: #856404; }
+        .validation-summary-errors ul { margin: 0; padding-left: 16px; }
     </style>
 </asp:Content>
 
@@ -41,83 +42,48 @@
 
     <!-- ========================================================================== -->
     <!-- SECTION 1: INVENTORY KPI STATS ROW (4 CARDS)                               -->
-    <!-- Purpose: Gives immediate insight into SKU diversity, stock availability,    -->
-    <!--          depletion warnings, and total capitalized inventory value.        -->
     <!-- ========================================================================== -->
     <div class="stats-row" aria-label="Inventory Key Performance Indicators">
-
-        <!-- KPI 1: TOTAL SKUS -->
-        <!-- Blue theme: Represents the breadth of distinct items tracked in the catalog -->
         <div class="stat-card blue">
-            <div class="stat-icon" style="background: var(--primary-light); color: var(--primary);">
-                <!-- Barcode / Stock catalog icon -->
-                &#128196;
-            </div>
+            <div class="stat-icon" style="background: var(--primary-light); color: var(--primary);">&#128196;</div>
             <div class="stat-label">Total SKUs</div>
-            <div class="stat-value blue">10</div>
-            <div class="stat-sub">Across 5 product categories</div>
+            <div class="stat-value blue"><%= TotalSkus %></div>
+            <div class="stat-sub">Across <%= CategoryCount %> product categories</div>
         </div>
 
-        <!-- KPI 2: IN STOCK -->
-        <!-- Green theme: Indicates healthy supply ready for immediate sale or dispatch -->
         <div class="stat-card green">
-            <div class="stat-icon" style="background: var(--success-bg); color: var(--success);">
-                <!-- Checkmark icon for healthy inventory status -->
-                &#9989;
-            </div>
+            <div class="stat-icon" style="background: var(--success-bg); color: var(--success);">&#9989;</div>
             <div class="stat-label">In Stock</div>
-            <div class="stat-value green">7</div>
+            <div class="stat-value green"><%= InStockCount %></div>
             <div class="stat-sub">Healthy warehouse reserves</div>
         </div>
 
-        <!-- KPI 3: LOW / OUT OF STOCK -->
-        <!-- Orange/Amber theme: Critical threshold alert requiring procurement or casting -->
         <div class="stat-card orange">
-            <div class="stat-icon" style="background: var(--warning-bg); color: var(--warning);">
-                <!-- Warning triangle icon for low stock reordering -->
-                &#9888;
-            </div>
+            <div class="stat-icon" style="background: var(--warning-bg); color: var(--warning);">&#9888;</div>
             <div class="stat-label">Low / Out</div>
-            <div class="stat-value orange">3</div>
-            <div class="stat-sub">2 Low Stock &bull; 1 Out of Stock</div>
+            <div class="stat-value orange"><%= LowStockCount + OutOfStockCount %></div>
+            <div class="stat-sub"><%= LowStockCount %> Low Stock &bull; <%= OutOfStockCount %> Out of Stock</div>
         </div>
 
-        <!-- KPI 4: TOTAL INVENTORY VALUE -->
-        <!-- Purple theme: Asset valuation based on current quantity and price per unit -->
         <div class="stat-card purple">
-            <div class="stat-icon" style="background: var(--purple-bg); color: var(--purple);">
-                <!-- Currency symbol representing capitalized stock wealth -->
-                &#8377;
-            </div>
+            <div class="stat-icon" style="background: var(--purple-bg); color: var(--purple);">&#8377;</div>
             <div class="stat-label">Total Value</div>
-            <div class="stat-value purple">&#8377;3.20 L</div>
+            <div class="stat-value purple">&#8377;<%= TotalValueCompact %></div>
             <div class="stat-sub">Estimated liquid market value</div>
         </div>
-
-    </div><!-- End KPI Stats Row -->
-
+    </div>
 
     <!-- ========================================================================== -->
     <!-- SECTION 2: INVENTORY TABLE CONTAINER & CONTROLS                            -->
-    <!-- Purpose: Encloses the search toolbar, date range filters, and master grid.  -->
     <!-- ========================================================================== -->
     <div class="data-table-wrap">
-
-        <!-- ---------------------------------------------------------------------- -->
-        <!-- SUBSECTION 2A: TABLE TOOLBAR                                           -->
-        <!-- Search input, Category filter, Purity filter, and "+ Add New Item" CTA -->
-        <!-- ---------------------------------------------------------------------- -->
         <div class="table-toolbar" role="search" aria-label="Inventory Table Filters">
             <div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap; flex: 1;">
-                
-                <!-- Search input wired up to client-side filterTable in silvercore.js -->
                 <div class="search-input-wrap" style="width: 250px;">
                     <span class="search-icon" aria-hidden="true">&#128269;</span>
-                    <input type="text" id="inv-search" placeholder="Search SKU, name, purity..." 
-                           aria-label="Search Inventory by SKU or name" />
+                    <input type="text" id="inv-search" placeholder="Search SKU, name, purity..." aria-label="Search Inventory by SKU or name" />
                 </div>
 
-                <!-- Category Dropdown Filter -->
                 <select id="inv-cat-filter" class="form-control" style="width: 160px;" onchange="applyDropdownFilters()" aria-label="Filter by Category">
                     <option value="All">All Categories</option>
                     <option value="Bullion">Bullion</option>
@@ -127,7 +93,6 @@
                     <option value="Granules">Granules</option>
                 </select>
 
-                <!-- Purity Dropdown Filter -->
                 <select id="inv-purity-filter" class="form-control" style="width: 160px;" onchange="applyDropdownFilters()" aria-label="Filter by Purity">
                     <option value="All">All Purities</option>
                     <option value="999 Fine">999 Fine</option>
@@ -135,36 +100,24 @@
                     <option value="800 Silver">800 Silver</option>
                     <option value="999.9 Fine">999.9 Fine</option>
                 </select>
-
             </div>
 
-            <!-- Primary Modal Trigger for creating a new product record -->
             <div>
                 <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addItemModal" title="Open form to add a new inventory item">
                     &#43; Add New Item
                 </button>
             </div>
-        </div><!-- End Toolbar -->
+        </div>
 
-
-        <!-- ---------------------------------------------------------------------- -->
-        <!-- SUBSECTION 2B: DATE FILTER ROW                                         -->
-        <!-- Filter inventory by item registration date range                       -->
-        <!-- ---------------------------------------------------------------------- -->
         <div class="date-filter-row" aria-label="Date Range Filter">
             <span class="filter-label">Added Date Range:</span>
-            <input type="date" id="inv-date-from" class="date-input" value="2026-06-01" aria-label="From added date" />
+            <input type="date" id="inv-date-from" class="date-input" value="2026-01-01" aria-label="From added date" />
             <span style="color: var(--text-muted); font-size: 12px;">to</span>
-            <input type="date" id="inv-date-to" class="date-input" value="2026-08-31" aria-label="To added date" />
+            <input type="date" id="inv-date-to" class="date-input" value="2026-12-31" aria-label="To added date" />
             <button type="button" class="btn btn-secondary btn-sm" onclick="filterByDateRange()">Apply</button>
             <button type="button" class="btn btn-outline btn-sm" onclick="resetDateRange()">Reset</button>
         </div>
 
-
-        <!-- ---------------------------------------------------------------------- -->
-        <!-- SUBSECTION 2C: DATA TABLE                                              -->
-        <!-- 10 Comprehensive inventory records with pricing and stock statuses     -->
-        <!-- ---------------------------------------------------------------------- -->
         <div style="overflow-x: auto;">
             <table class="data-table" id="inventory-table" aria-label="SilverCore Inventory Stock Table">
                 <thead>
@@ -183,321 +136,136 @@
                     </tr>
                 </thead>
                 <tbody>
-                    
-                    <!-- ITEM ROW 1: Bullion Bar 1kg -->
-                    <tr data-cat="Bullion" data-purity="999 Fine" data-date="2026-06-10">
-                        <td class="cell-primary">SLV-0041</td>
-                        <td><span class="badge badge-purple">Bullion</span></td>
+                    <% foreach (var item in InventoryList) { %>
+                    <tr data-cat="<%= Server.HtmlEncode(item.CategoryName) %>" data-purity="<%= Server.HtmlEncode(item.Purity) %>" data-date="<%= item.AddedDate.ToString("yyyy-MM-dd") %>">
+                        <td class="cell-primary"><%= Server.HtmlEncode(item.ItemSku) %></td>
+                        <td><span class="badge <%= GetCategoryBadgeClass(item.CategoryName) %>"><%= Server.HtmlEncode(item.CategoryName) %></span></td>
                         <td>
-                            <div class="cell-primary">999 Fine Silver Bar 1kg</div>
-                            <div class="cell-secondary">Cast Ingot &bull; Serialized</div>
+                            <div class="cell-primary"><%= Server.HtmlEncode(item.ItemName) %></div>
+                            <div class="cell-secondary"><%= Server.HtmlEncode(item.WeightDisplay) %> &bull; <%= Server.HtmlEncode(item.Purity) %></div>
                         </td>
-                        <td>1000g</td>
-                        <td><span class="badge badge-teal">999 Fine</span></td>
-                        <td style="text-align: right; font-weight: 600;">284</td>
-                        <td style="text-align: right;">&#8377;308</td>
-                        <td class="cell-amount" style="text-align: right;">&#8377;87,472</td>
-                        <td>2026-06-10</td>
-                        <td style="text-align: center;"><span class="badge badge-success">In Stock</span></td>
+                        <td><%= Server.HtmlEncode(item.WeightDisplay) %></td>
+                        <td><span class="badge <%= GetPurityBadgeClass(item.Purity) %>"><%= Server.HtmlEncode(item.Purity) %></span></td>
+                        <td style="text-align: right; font-weight: 600; <%= item.StockQuantity == 0 ? "color: var(--danger);" : (item.StockQuantity <= 20 ? "color: var(--warning);" : "") %>"><%= item.StockQuantity.ToString("N0") %></td>
+                        <td style="text-align: right;">&#8377;<%= SilverCoreRepository.FormatInr(item.PricePerUnit) %></td>
+                        <td class="cell-amount <%= item.TotalValue == 0 ? "muted" : "" %>" style="text-align: right;"><%= item.TotalValue == 0 ? "&ndash;" : "&#8377;" + SilverCoreRepository.FormatInr(item.TotalValue) %></td>
+                        <td><%= item.AddedDate.ToString("yyyy-MM-dd") %></td>
+                        <td style="text-align: center;"><span class="badge <%= GetStockStatusBadgeClass(item.StockStatus) %>"><%= Server.HtmlEncode(item.StockStatus) %></span></td>
                         <td style="text-align: center;">
-                            <button type="button" class="table-action-btn" data-bs-toggle="modal" data-bs-target="#editItemModal" title="Edit SLV-0041">
+                            <button type="button" class="table-action-btn" onclick="openEditItemModal('<%= Server.HtmlEncode(item.ItemSku) %>')" title="Edit <%= Server.HtmlEncode(item.ItemSku) %>">
                                 &#9998; Edit
                             </button>
                         </td>
                     </tr>
-
-                    <!-- ITEM ROW 2: Bullion Bar 500g -->
-                    <tr data-cat="Bullion" data-purity="999 Fine" data-date="2026-06-15">
-                        <td class="cell-primary">SLV-0042</td>
-                        <td><span class="badge badge-purple">Bullion</span></td>
-                        <td>
-                            <div class="cell-primary">999 Fine Silver Bar 500g</div>
-                            <div class="cell-secondary">Cast Ingot &bull; Serialized</div>
-                        </td>
-                        <td>500g</td>
-                        <td><span class="badge badge-teal">999 Fine</span></td>
-                        <td style="text-align: right; font-weight: 600;">512</td>
-                        <td style="text-align: right;">&#8377;154</td>
-                        <td class="cell-amount" style="text-align: right;">&#8377;78,848</td>
-                        <td>2026-06-15</td>
-                        <td style="text-align: center;"><span class="badge badge-success">In Stock</span></td>
-                        <td style="text-align: center;">
-                            <button type="button" class="table-action-btn" data-bs-toggle="modal" data-bs-target="#editItemModal" title="Edit SLV-0042">
-                                &#9998; Edit
-                            </button>
-                        </td>
-                    </tr>
-
-                    <!-- ITEM ROW 3: Sterling Chain (Low Stock) -->
-                    <tr data-cat="Jewelry" data-purity="925 Sterling" data-date="2026-07-02">
-                        <td class="cell-primary">SLV-0043</td>
-                        <td><span class="badge badge-info">Jewelry</span></td>
-                        <td>
-                            <div class="cell-primary">925 Sterling Chain &ndash; 18"</div>
-                            <div class="cell-secondary">Rhodium Polish &bull; Curb Link</div>
-                        </td>
-                        <td>12g</td>
-                        <td><span class="badge badge-info">925 Sterling</span></td>
-                        <td style="text-align: right; font-weight: 600; color: var(--warning);">18</td>
-                        <td style="text-align: right;">&#8377;132</td>
-                        <td class="cell-amount" style="text-align: right;">&#8377;2,376</td>
-                        <td>2026-07-02</td>
-                        <td style="text-align: center;"><span class="badge badge-warning">Low Stock</span></td>
-                        <td style="text-align: center;">
-                            <button type="button" class="table-action-btn" data-bs-toggle="modal" data-bs-target="#editItemModal" title="Edit SLV-0043">
-                                &#9998; Edit
-                            </button>
-                        </td>
-                    </tr>
-
-                    <!-- ITEM ROW 4: Sterling Bracelet Set -->
-                    <tr data-cat="Jewelry" data-purity="925 Sterling" data-date="2026-07-08">
-                        <td class="cell-primary">SLV-0044</td>
-                        <td><span class="badge badge-info">Jewelry</span></td>
-                        <td>
-                            <div class="cell-primary">925 Sterling Bracelet Set</div>
-                            <div class="cell-secondary">Hand-engraved floral motifs</div>
-                        </td>
-                        <td>28g</td>
-                        <td><span class="badge badge-info">925 Sterling</span></td>
-                        <td style="text-align: right; font-weight: 600;">94</td>
-                        <td style="text-align: right;">&#8377;196</td>
-                        <td class="cell-amount" style="text-align: right;">&#8377;18,424</td>
-                        <td>2026-07-08</td>
-                        <td style="text-align: center;"><span class="badge badge-success">In Stock</span></td>
-                        <td style="text-align: center;">
-                            <button type="button" class="table-action-btn" data-bs-toggle="modal" data-bs-target="#editItemModal" title="Edit SLV-0044">
-                                &#9998; Edit
-                            </button>
-                        </td>
-                    </tr>
-
-                    <!-- ITEM ROW 5: Utensils Dinner Spoon Set (Low Stock) -->
-                    <tr data-cat="Utensils" data-purity="800 Silver" data-date="2026-07-15">
-                        <td class="cell-primary">SLV-0045</td>
-                        <td><span class="badge badge-orange">Utensils</span></td>
-                        <td>
-                            <div class="cell-primary">Dinner Spoon Set (6pc)</div>
-                            <div class="cell-secondary">Traditional dining silverware</div>
-                        </td>
-                        <td>180g</td>
-                        <td><span class="badge badge-muted">800 Silver</span></td>
-                        <td style="text-align: right; font-weight: 600; color: var(--warning);">7</td>
-                        <td style="text-align: right;">&#8377;320</td>
-                        <td class="cell-amount" style="text-align: right;">&#8377;2,240</td>
-                        <td>2026-07-15</td>
-                        <td style="text-align: center;"><span class="badge badge-warning">Low Stock</span></td>
-                        <td style="text-align: center;">
-                            <button type="button" class="table-action-btn" data-bs-toggle="modal" data-bs-target="#editItemModal" title="Edit SLV-0045">
-                                &#9998; Edit
-                            </button>
-                        </td>
-                    </tr>
-
-                    <!-- ITEM ROW 6: Silver Eagle Coin -->
-                    <tr data-cat="Coins" data-purity="999 Fine" data-date="2026-07-20">
-                        <td class="cell-primary">SLV-0046</td>
-                        <td><span class="badge badge-teal">Coins</span></td>
-                        <td>
-                            <div class="cell-primary">1oz Silver Eagle Coin</div>
-                            <div class="cell-secondary">Minted Bullion Coin</div>
-                        </td>
-                        <td>31.1g</td>
-                        <td><span class="badge badge-teal">999 Fine</span></td>
-                        <td style="text-align: right; font-weight: 600;">640</td>
-                        <td style="text-align: right;">&#8377;39</td>
-                        <td class="cell-amount" style="text-align: right;">&#8377;24,960</td>
-                        <td>2026-07-20</td>
-                        <td style="text-align: center;"><span class="badge badge-success">In Stock</span></td>
-                        <td style="text-align: center;">
-                            <button type="button" class="table-action-btn" data-bs-toggle="modal" data-bs-target="#editItemModal" title="Edit SLV-0046">
-                                &#9998; Edit
-                            </button>
-                        </td>
-                    </tr>
-
-                    <!-- ITEM ROW 7: Fine Silver Granules -->
-                    <tr data-cat="Granules" data-purity="999.9 Fine" data-date="2026-07-25">
-                        <td class="cell-primary">SLV-0047</td>
-                        <td><span class="badge badge-purple">Granules</span></td>
-                        <td>
-                            <div class="cell-primary">Fine Silver Granules</div>
-                            <div class="cell-secondary">Casting grain for jewelers</div>
-                        </td>
-                        <td>per kg</td>
-                        <td><span class="badge badge-teal">999.9 Fine</span></td>
-                        <td style="text-align: right; font-weight: 600;">38</td>
-                        <td style="text-align: right;">&#8377;1,156</td>
-                        <td class="cell-amount" style="text-align: right;">&#8377;43,928</td>
-                        <td>2026-07-25</td>
-                        <td style="text-align: center;"><span class="badge badge-success">In Stock</span></td>
-                        <td style="text-align: center;">
-                            <button type="button" class="table-action-btn" data-bs-toggle="modal" data-bs-target="#editItemModal" title="Edit SLV-0047">
-                                &#9998; Edit
-                            </button>
-                        </td>
-                    </tr>
-
-                    <!-- ITEM ROW 8: Tea Service Set (Out of Stock) -->
-                    <tr data-cat="Utensils" data-purity="925 Sterling" data-date="2026-08-01">
-                        <td class="cell-primary">SLV-0048</td>
-                        <td><span class="badge badge-orange">Utensils</span></td>
-                        <td>
-                            <div class="cell-primary">Tea Service Set &ndash; 4pc</div>
-                            <div class="cell-secondary">Teapot, milk jug, sugar pot &amp; tray</div>
-                        </td>
-                        <td>640g</td>
-                        <td><span class="badge badge-info">925 Sterling</span></td>
-                        <td style="text-align: right; font-weight: 600; color: var(--danger);">0</td>
-                        <td style="text-align: right;">&#8377;5,800</td>
-                        <td class="cell-amount muted" style="text-align: right;">&ndash;</td>
-                        <td>2026-08-01</td>
-                        <td style="text-align: center;"><span class="badge badge-danger">Out of Stock</span></td>
-                        <td style="text-align: center;">
-                            <button type="button" class="table-action-btn" data-bs-toggle="modal" data-bs-target="#editItemModal" title="Edit SLV-0048">
-                                &#9998; Edit
-                            </button>
-                        </td>
-                    </tr>
-
-                    <!-- ITEM ROW 9: Filigree Pendant -->
-                    <tr data-cat="Jewelry" data-purity="925 Sterling" data-date="2026-08-05">
-                        <td class="cell-primary">SLV-0049</td>
-                        <td><span class="badge badge-info">Jewelry</span></td>
-                        <td>
-                            <div class="cell-primary">Filigree Pendant</div>
-                            <div class="cell-secondary">Artisan wirework pendant</div>
-                        </td>
-                        <td>5g</td>
-                        <td><span class="badge badge-info">925 Sterling</span></td>
-                        <td style="text-align: right; font-weight: 600;">211</td>
-                        <td style="text-align: right;">&#8377;70</td>
-                        <td class="cell-amount" style="text-align: right;">&#8377;14,770</td>
-                        <td>2026-08-05</td>
-                        <td style="text-align: center;"><span class="badge badge-success">In Stock</span></td>
-                        <td style="text-align: center;">
-                            <button type="button" class="table-action-btn" data-bs-toggle="modal" data-bs-target="#editItemModal" title="Edit SLV-0049">
-                                &#9998; Edit
-                            </button>
-                        </td>
-                    </tr>
-
-                    <!-- ITEM ROW 10: 999 Fine Silver Round 1oz -->
-                    <tr data-cat="Bullion" data-purity="999 Fine" data-date="2026-08-10">
-                        <td class="cell-primary">SLV-0050</td>
-                        <td><span class="badge badge-purple">Bullion</span></td>
-                        <td>
-                            <div class="cell-primary">999 Fine Silver Round 1oz</div>
-                            <div class="cell-secondary">Commemorative medallion</div>
-                        </td>
-                        <td>31.1g</td>
-                        <td><span class="badge badge-teal">999 Fine</span></td>
-                        <td style="text-align: right; font-weight: 600;">1,200</td>
-                        <td style="text-align: right;">&#8377;39</td>
-                        <td class="cell-amount" style="text-align: right;">&#8377;46,800</td>
-                        <td>2026-08-10</td>
-                        <td style="text-align: center;"><span class="badge badge-success">In Stock</span></td>
-                        <td style="text-align: center;">
-                            <button type="button" class="table-action-btn" data-bs-toggle="modal" data-bs-target="#editItemModal" title="Edit SLV-0050">
-                                &#9998; Edit
-                            </button>
-                        </td>
-                    </tr>
-
+                    <% } %>
                 </tbody>
             </table>
-        </div><!-- End Overflow Wrap -->
-
-
-        <!-- ---------------------------------------------------------------------- -->
-        <!-- SUBSECTION 2D: TABLE FOOTER                                            -->
-        <!-- Displays aggregate record count and pagination indicator               -->
-        <!-- ---------------------------------------------------------------------- -->
-        <div class="table-footer" id="inv-table-footer">
-            Showing 10 of 10 items
         </div>
 
-    </div><!-- End Data Table Wrap -->
-
+        <div class="table-footer" id="inv-table-footer">
+            Showing <%= InventoryList.Count %> of <%= InventoryList.Count %> items
+        </div>
+    </div>
 
     <!-- ========================================================================== -->
     <!-- SECTION 3: MODAL 1 - ADD NEW INVENTORY ITEM (#addItemModal)                -->
-    <!-- Purpose: Capture standard catalog properties plus Indian bullion trade     -->
-    <!--          workshop manufacturing metrics (Aapel, Tuch, Fine weight, Labour) -->
+    <!-- 100% Pure ASP.NET Server Validation (ValidationGroup="AddItemGroup")       -->
     <!-- ========================================================================== -->
     <div class="modal fade" id="addItemModal" tabindex="-1" aria-labelledby="addItemModalLabel" aria-hidden="true">
         <div class="modal-dialog modal-lg modal-dialog-centered">
             <div class="modal-content">
-                
-                <!-- MODAL HEADER -->
                 <div class="modal-header">
                     <h5 class="modal-title" id="addItemModalLabel">Add New Inventory Item</h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close">&times;</button>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
 
-                <!-- MODAL BODY -->
                 <div class="modal-body">
-                    
-                    <!-- BASIC ITEM DETAILS -->
-                    <!-- Item Name -->
+                    <asp:ValidationSummary ID="vsAddItem" runat="server"
+                        ValidationGroup="AddItemGroup"
+                        ShowSummary="true" ShowMessageBox="false"
+                        DisplayMode="BulletList"
+                        HeaderText="Please fix the following errors:"
+                        CssClass="validation-summary-errors" />
+
                     <div class="form-group">
-                        <label class="form-label" for="add-item-name">Item Name</label>
-                        <input type="text" id="add-item-name" class="form-control" placeholder="e.g. 999 Fine Silver Bar 1kg" required />
+                        <label class="form-label" for="txtAddItemName">Item Name *</label>
+                        <asp:TextBox ID="txtAddItemName" runat="server" CssClass="form-control" placeholder="e.g. 999 Fine Silver Bar 1kg" />
+                        <asp:RequiredFieldValidator ID="rfvAddItemName" runat="server"
+                            ControlToValidate="txtAddItemName" ValidationGroup="AddItemGroup"
+                            ErrorMessage="Item Name is required." Text="&#9888; Item Name is required."
+                            CssClass="field-validator" Display="Dynamic" />
                     </div>
 
-                    <!-- Category & Purity Selection -->
                     <div class="form-row form-row-2">
                         <div class="form-group">
-                            <label class="form-label" for="add-item-cat">Category</label>
-                            <select id="add-item-cat" class="form-control">
-                                <option value="Bullion">Bullion</option>
-                                <option value="Jewelry">Jewelry</option>
-                                <option value="Utensils">Utensils</option>
-                                <option value="Coins">Coins</option>
-                                <option value="Granules">Granules</option>
-                            </select>
+                            <label class="form-label" for="ddlAddItemCat">Category</label>
+                            <asp:DropDownList ID="ddlAddItemCat" runat="server" CssClass="form-control">
+                                <asp:ListItem Value="Bullion">Bullion</asp:ListItem>
+                                <asp:ListItem Value="Jewelry">Jewelry</asp:ListItem>
+                                <asp:ListItem Value="Utensils">Utensils</asp:ListItem>
+                                <asp:ListItem Value="Coins">Coins</asp:ListItem>
+                                <asp:ListItem Value="Granules">Granules</asp:ListItem>
+                            </asp:DropDownList>
                         </div>
                         <div class="form-group">
-                            <label class="form-label" for="add-item-purity">Purity</label>
-                            <select id="add-item-purity" class="form-control">
-                                <option value="999 Fine">999 Fine</option>
-                                <option value="925 Sterling">925 Sterling</option>
-                                <option value="800 Silver">800 Silver</option>
-                                <option value="999.9 Fine">999.9 Fine</option>
-                            </select>
+                            <label class="form-label" for="ddlAddItemPurity">Purity</label>
+                            <asp:DropDownList ID="ddlAddItemPurity" runat="server" CssClass="form-control">
+                                <asp:ListItem Value="999 Fine">999 Fine</asp:ListItem>
+                                <asp:ListItem Value="925 Sterling">925 Sterling</asp:ListItem>
+                                <asp:ListItem Value="800 Silver">800 Silver</asp:ListItem>
+                                <asp:ListItem Value="999.9 Fine">999.9 Fine</asp:ListItem>
+                            </asp:DropDownList>
                         </div>
                     </div>
 
-                    <!-- Weight & Inventory Status -->
                     <div class="form-row form-row-2">
                         <div class="form-group">
-                            <label class="form-label" for="add-item-weight">Weight (Unit / Specification)</label>
-                            <input type="text" id="add-item-weight" class="form-control" placeholder="e.g. 1000g, 500g, 12g, 1oz" />
+                            <label class="form-label" for="txtAddItemWeight">Weight (Unit / Specification) *</label>
+                            <asp:TextBox ID="txtAddItemWeight" runat="server" CssClass="form-control" placeholder="e.g. 1000g, 500g, 12g, 1oz" />
+                            <asp:RequiredFieldValidator ID="rfvAddItemWeight" runat="server"
+                                ControlToValidate="txtAddItemWeight" ValidationGroup="AddItemGroup"
+                                ErrorMessage="Weight specification is required." Text="&#9888; Weight is required."
+                                CssClass="field-validator" Display="Dynamic" />
                         </div>
                         <div class="form-group">
-                            <label class="form-label" for="add-item-status">Stock Status</label>
-                            <select id="add-item-status" class="form-control">
-                                <option value="In Stock">In Stock</option>
-                                <option value="Low Stock">Low Stock</option>
-                                <option value="Out of Stock">Out of Stock</option>
-                            </select>
+                            <label class="form-label" for="ddlAddItemStatus">Stock Status</label>
+                            <asp:DropDownList ID="ddlAddItemStatus" runat="server" CssClass="form-control">
+                                <asp:ListItem Value="In Stock">In Stock</asp:ListItem>
+                                <asp:ListItem Value="Low Stock">Low Stock</asp:ListItem>
+                                <asp:ListItem Value="Out of Stock">Out of Stock</asp:ListItem>
+                            </asp:DropDownList>
                         </div>
                     </div>
 
-                    <!-- Quantity & Price with Dynamic Valuation Calculator -->
-                    <!-- Note: onchange calls calcInventoryTotal() defined in silvercore.js -->
                     <div class="form-row form-row-2">
                         <div class="form-group">
-                            <label class="form-label" for="inv-qty">Quantity</label>
-                            <input type="number" id="inv-qty" class="form-control" min="0" value="1" oninput="calcInventoryTotal()" />
+                            <label class="form-label" for="txtAddItemQty">Quantity *</label>
+                            <asp:TextBox ID="txtAddItemQty" runat="server" ClientIDMode="Static" CssClass="form-control" Text="1" oninput="calcInventoryTotal()" />
+                            <asp:RequiredFieldValidator ID="rfvAddItemQty" runat="server"
+                                ControlToValidate="txtAddItemQty" ValidationGroup="AddItemGroup"
+                                ErrorMessage="Quantity is required." Text="&#9888; Quantity is required."
+                                CssClass="field-validator" Display="Dynamic" />
+                            <asp:RangeValidator ID="rvAddItemQty" runat="server"
+                                ControlToValidate="txtAddItemQty" ValidationGroup="AddItemGroup"
+                                Type="Integer" MinimumValue="0" MaximumValue="1000000"
+                                ErrorMessage="Quantity must be 0 or greater." Text="&#9888; Enter a valid whole number."
+                                CssClass="field-validator" Display="Dynamic" />
                         </div>
                         <div class="form-group">
-                            <label class="form-label" for="inv-price">Price Per Unit (&#8377;)</label>
-                            <input type="number" id="inv-price" class="form-control" min="0" step="any" placeholder="Price in &#8377;" oninput="calcInventoryTotal()" />
+                            <label class="form-label" for="txtAddItemPrice">Price Per Unit (&#8377;) *</label>
+                            <asp:TextBox ID="txtAddItemPrice" runat="server" ClientIDMode="Static" CssClass="form-control" placeholder="Price in INR" oninput="calcInventoryTotal()" />
+                            <asp:RequiredFieldValidator ID="rfvAddItemPrice" runat="server"
+                                ControlToValidate="txtAddItemPrice" ValidationGroup="AddItemGroup"
+                                ErrorMessage="Price Per Unit is required." Text="&#9888; Price is required."
+                                CssClass="field-validator" Display="Dynamic" />
+                            <asp:RangeValidator ID="rvAddItemPrice" runat="server"
+                                ControlToValidate="txtAddItemPrice" ValidationGroup="AddItemGroup"
+                                Type="Double" MinimumValue="1" MaximumValue="10000000"
+                                ErrorMessage="Price must be greater than 0." Text="&#9888; Price must be greater than 0."
+                                CssClass="field-validator" Display="Dynamic" />
                         </div>
                     </div>
 
-                    <!-- Real-time Total Stock Value Preview -->
                     <div class="form-group">
                         <div id="inv-total-preview" class="total-preview" aria-live="polite">
                             Total Stock Value = 0 &times; &#8377;0 = &#8377;0
@@ -505,267 +273,306 @@
                     </div>
 
                     <!-- WORKSHOP DETAILS SUBSECTION -->
-                    <!-- Educational Note: Specific to Indian bullion, refining, and casting workshops. -->
-                    <!-- Tracks Aapel (raw metal given), Tuch (purity assay), Fine metal yielded, and Labour costs. -->
                     <div class="workshop-section">
                         <div class="workshop-label">Workshop Manufacturing &amp; Touch Details</div>
-                        
-                        <!-- Workshop Row 1: Date, Product Name, Aapel Weight -->
                         <div class="form-row form-row-3">
                             <div class="form-group">
-                                <label class="form-label" for="add-ws-date">Workshop Date</label>
-                                <input type="date" id="add-ws-date" class="form-control" value="2026-10-16" />
+                                <label class="form-label" for="txtAddWsDate">Workshop Date</label>
+                                <asp:TextBox ID="txtAddWsDate" runat="server" TextMode="Date" CssClass="form-control" Text="2026-10-16" />
                             </div>
                             <div class="form-group">
-                                <label class="form-label" for="add-ws-prod">Product Name</label>
-                                <input type="text" id="add-ws-prod" class="form-control" placeholder="Workshop product" />
+                                <label class="form-label" for="txtAddWsProd">Product Name</label>
+                                <asp:TextBox ID="txtAddWsProd" runat="server" CssClass="form-control" placeholder="Workshop product" />
                             </div>
                             <div class="form-group">
-                                <label class="form-label" for="add-ws-aapel">Aapel Weight (g)</label>
-                                <input type="number" id="add-ws-aapel" class="form-control" step="0.01" placeholder="Raw weight given" />
+                                <label class="form-label" for="txtAddWsAapel">Aapel Weight (g)</label>
+                                <asp:TextBox ID="txtAddWsAapel" runat="server" CssClass="form-control" placeholder="Raw weight given" />
                             </div>
                         </div>
 
-                        <!-- Workshop Row 2: Tuch Weight, Net Weight, Tuch % -->
                         <div class="form-row form-row-3">
                             <div class="form-group">
-                                <label class="form-label" for="add-ws-tuchwt">Tuch Weight (g)</label>
-                                <input type="number" id="add-ws-tuchwt" class="form-control" step="0.01" placeholder="Assayed weight" />
+                                <label class="form-label" for="txtAddWsTuchWt">Tuch Weight (g)</label>
+                                <asp:TextBox ID="txtAddWsTuchWt" runat="server" CssClass="form-control" placeholder="Assayed weight" />
                             </div>
                             <div class="form-group">
-                                <label class="form-label" for="add-ws-netwt">Net Weight (g)</label>
-                                <input type="number" id="add-ws-netwt" class="form-control" step="0.01" placeholder="Finished piece weight" />
+                                <label class="form-label" for="txtAddWsNetWt">Net Weight (g)</label>
+                                <asp:TextBox ID="txtAddWsNetWt" runat="server" CssClass="form-control" placeholder="Finished piece weight" />
                             </div>
                             <div class="form-group">
-                                <label class="form-label" for="add-ws-tuch">Tuch (Purity %)</label>
-                                <input type="number" id="add-ws-tuch" class="form-control" step="0.01" placeholder="e.g. 99.90 or 92.50" />
+                                <label class="form-label" for="txtAddWsTuch">Tuch (Purity %)</label>
+                                <asp:TextBox ID="txtAddWsTuch" runat="server" CssClass="form-control" placeholder="e.g. 99.90 or 92.50" />
                             </div>
                         </div>
 
-                        <!-- Workshop Row 3: Fine (g), Labour, Aavel Fine (g) -->
                         <div class="form-row form-row-3">
                             <div class="form-group">
-                                <label class="form-label" for="add-ws-fine">Fine (g)</label>
-                                <input type="number" id="add-ws-fine" class="form-control" step="0.01" placeholder="Calculated fine metal" />
+                                <label class="form-label" for="txtAddWsFine">Fine (g)</label>
+                                <asp:TextBox ID="txtAddWsFine" runat="server" CssClass="form-control" placeholder="Calculated fine metal" />
                             </div>
                             <div class="form-group">
-                                <label class="form-label" for="add-ws-labour">Labour (&#8377;)</label>
-                                <input type="number" id="add-ws-labour" class="form-control" step="0.01" placeholder="Casting/making charge" />
+                                <label class="form-label" for="txtAddWsLabour">Labour (&#8377;)</label>
+                                <asp:TextBox ID="txtAddWsLabour" runat="server" CssClass="form-control" placeholder="Casting/making charge" />
                             </div>
                             <div class="form-group">
-                                <label class="form-label" for="add-ws-aavel-fine">Aavel Fine (g)</label>
-                                <input type="number" id="add-ws-aavel-fine" class="form-control" step="0.01" placeholder="Received fine metal" />
+                                <label class="form-label" for="txtAddWsAavelFine">Aavel Fine (g)</label>
+                                <asp:TextBox ID="txtAddWsAavelFine" runat="server" CssClass="form-control" placeholder="Received fine metal" />
                             </div>
                         </div>
 
-                        <!-- Workshop Row 4: Aavel Labour, Rejection Weight & Touch -->
                         <div class="form-row form-row-2">
                             <div class="form-group">
-                                <label class="form-label" for="add-ws-aavel-labour">Aavel Labour (&#8377;)</label>
-                                <input type="number" id="add-ws-aavel-labour" class="form-control" step="0.01" placeholder="Settled labour cost" />
+                                <label class="form-label" for="txtAddWsAavelLabour">Aavel Labour (&#8377;)</label>
+                                <asp:TextBox ID="txtAddWsAavelLabour" runat="server" CssClass="form-control" placeholder="Settled labour cost" />
                             </div>
                             <div class="form-group">
-                                <label class="form-label" for="add-ws-rejection">Rejection Weight &amp; Touch</label>
-                                <input type="text" id="add-ws-rejection" class="form-control" placeholder="e.g. 0.50g / 92.5%" />
+                                <label class="form-label" for="txtAddWsRejection">Rejection Weight &amp; Touch</label>
+                                <asp:TextBox ID="txtAddWsRejection" runat="server" CssClass="form-control" placeholder="e.g. 0.50g / 92.5%" />
                             </div>
                         </div>
-
-                    </div><!-- End Workshop Section -->
-
-                </div><!-- End Modal Body -->
-
-                <!-- MODAL FOOTER -->
-                <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
-                    <button type="button" class="btn btn-primary" onclick="submitNewItem()">Add Item</button>
+                    </div>
                 </div>
 
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <asp:Button ID="btnAddItem" runat="server"
+                        Text="Add Item"
+                        CssClass="btn btn-primary"
+                        ValidationGroup="AddItemGroup"
+                        CausesValidation="true"
+                        OnClick="btnAddItem_Click" />
+                </div>
             </div>
         </div>
-    </div><!-- End Add Item Modal -->
-
+    </div>
 
     <!-- ========================================================================== -->
     <!-- SECTION 4: MODAL 2 - EDIT INVENTORY ITEM (#editItemModal)                  -->
-    <!-- Purpose: Pre-filled with SLV-0041 data for updating prices, stock, or      -->
-    <!--          workshop manufacturing assay records.                             -->
+    <!-- 100% Pure ASP.NET Server Validation (ValidationGroup="EditItemGroup")      -->
     <!-- ========================================================================== -->
     <div class="modal fade" id="editItemModal" tabindex="-1" aria-labelledby="editItemModalLabel" aria-hidden="true">
         <div class="modal-dialog modal-lg modal-dialog-centered">
             <div class="modal-content">
-                
-                <!-- MODAL HEADER -->
                 <div class="modal-header">
-                    <h5 class="modal-title" id="editItemModalLabel">Edit Inventory Item &ndash; SLV-0041</h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close">&times;</button>
+                    <h5 class="modal-title" id="editItemModalLabel">Edit Inventory Item &ndash; <span id="edit-sku-badge">SLV-0041</span></h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
 
-                <!-- MODAL BODY -->
                 <div class="modal-body">
-                    
-                    <!-- Item Name -->
+                    <asp:HiddenField ID="hfEditItemSku" runat="server" ClientIDMode="Static" />
+
+                    <asp:ValidationSummary ID="vsEditItem" runat="server"
+                        ValidationGroup="EditItemGroup"
+                        ShowSummary="true" ShowMessageBox="false"
+                        DisplayMode="BulletList"
+                        HeaderText="Please fix the following errors:"
+                        CssClass="validation-summary-errors" />
+
                     <div class="form-group">
-                        <label class="form-label" for="edit-item-name">Item Name</label>
-                        <input type="text" id="edit-item-name" class="form-control" value="999 Fine Silver Bar 1kg" required />
+                        <label class="form-label" for="txtEditItemName">Item Name *</label>
+                        <asp:TextBox ID="txtEditItemName" runat="server" ClientIDMode="Static" CssClass="form-control" />
+                        <asp:RequiredFieldValidator ID="rfvEditItemName" runat="server"
+                            ControlToValidate="txtEditItemName" ValidationGroup="EditItemGroup"
+                            ErrorMessage="Item Name is required." Text="&#9888; Item Name is required."
+                            CssClass="field-validator" Display="Dynamic" />
                     </div>
 
-                    <!-- Category & Purity Selection -->
                     <div class="form-row form-row-2">
                         <div class="form-group">
-                            <label class="form-label" for="edit-item-cat">Category</label>
-                            <select id="edit-item-cat" class="form-control">
-                                <option value="Bullion" selected="selected">Bullion</option>
-                                <option value="Jewelry">Jewelry</option>
-                                <option value="Utensils">Utensils</option>
-                                <option value="Coins">Coins</option>
-                                <option value="Granules">Granules</option>
-                            </select>
+                            <label class="form-label" for="ddlEditItemCat">Category</label>
+                            <asp:DropDownList ID="ddlEditItemCat" runat="server" ClientIDMode="Static" CssClass="form-control">
+                                <asp:ListItem Value="Bullion">Bullion</asp:ListItem>
+                                <asp:ListItem Value="Jewelry">Jewelry</asp:ListItem>
+                                <asp:ListItem Value="Utensils">Utensils</asp:ListItem>
+                                <asp:ListItem Value="Coins">Coins</asp:ListItem>
+                                <asp:ListItem Value="Granules">Granules</asp:ListItem>
+                            </asp:DropDownList>
                         </div>
                         <div class="form-group">
-                            <label class="form-label" for="edit-item-purity">Purity</label>
-                            <select id="edit-item-purity" class="form-control">
-                                <option value="999 Fine" selected="selected">999 Fine</option>
-                                <option value="925 Sterling">925 Sterling</option>
-                                <option value="800 Silver">800 Silver</option>
-                                <option value="999.9 Fine">999.9 Fine</option>
-                            </select>
+                            <label class="form-label" for="ddlEditItemPurity">Purity</label>
+                            <asp:DropDownList ID="ddlEditItemPurity" runat="server" ClientIDMode="Static" CssClass="form-control">
+                                <asp:ListItem Value="999 Fine">999 Fine</asp:ListItem>
+                                <asp:ListItem Value="925 Sterling">925 Sterling</asp:ListItem>
+                                <asp:ListItem Value="800 Silver">800 Silver</asp:ListItem>
+                                <asp:ListItem Value="999.9 Fine">999.9 Fine</asp:ListItem>
+                            </asp:DropDownList>
                         </div>
                     </div>
 
-                    <!-- Weight & Inventory Status -->
                     <div class="form-row form-row-2">
                         <div class="form-group">
-                            <label class="form-label" for="edit-item-weight">Weight (Unit / Specification)</label>
-                            <input type="text" id="edit-item-weight" class="form-control" value="1000g" />
+                            <label class="form-label" for="txtEditItemWeight">Weight (Unit / Specification) *</label>
+                            <asp:TextBox ID="txtEditItemWeight" runat="server" ClientIDMode="Static" CssClass="form-control" />
+                            <asp:RequiredFieldValidator ID="rfvEditItemWeight" runat="server"
+                                ControlToValidate="txtEditItemWeight" ValidationGroup="EditItemGroup"
+                                ErrorMessage="Weight specification is required." Text="&#9888; Weight is required."
+                                CssClass="field-validator" Display="Dynamic" />
                         </div>
                         <div class="form-group">
-                            <label class="form-label" for="edit-item-status">Stock Status</label>
-                            <select id="edit-item-status" class="form-control">
-                                <option value="In Stock" selected="selected">In Stock</option>
-                                <option value="Low Stock">Low Stock</option>
-                                <option value="Out of Stock">Out of Stock</option>
-                            </select>
+                            <label class="form-label" for="ddlEditItemStatus">Stock Status</label>
+                            <asp:DropDownList ID="ddlEditItemStatus" runat="server" ClientIDMode="Static" CssClass="form-control">
+                                <asp:ListItem Value="In Stock">In Stock</asp:ListItem>
+                                <asp:ListItem Value="Low Stock">Low Stock</asp:ListItem>
+                                <asp:ListItem Value="Out of Stock">Out of Stock</asp:ListItem>
+                            </asp:DropDownList>
                         </div>
                     </div>
 
-                    <!-- Quantity & Price with Dynamic Valuation Calculator -->
                     <div class="form-row form-row-2">
                         <div class="form-group">
-                            <label class="form-label" for="edit-inv-qty">Quantity</label>
-                            <input type="number" id="edit-inv-qty" class="form-control" min="0" value="284" oninput="calcEditInventoryTotal()" />
+                            <label class="form-label" for="txtEditItemQty">Quantity *</label>
+                            <asp:TextBox ID="txtEditItemQty" runat="server" ClientIDMode="Static" CssClass="form-control" oninput="calcEditInventoryTotal()" />
+                            <asp:RequiredFieldValidator ID="rfvEditItemQty" runat="server"
+                                ControlToValidate="txtEditItemQty" ValidationGroup="EditItemGroup"
+                                ErrorMessage="Quantity is required." Text="&#9888; Quantity is required."
+                                CssClass="field-validator" Display="Dynamic" />
+                            <asp:RangeValidator ID="rvEditItemQty" runat="server"
+                                ControlToValidate="txtEditItemQty" ValidationGroup="EditItemGroup"
+                                Type="Integer" MinimumValue="0" MaximumValue="1000000"
+                                ErrorMessage="Quantity must be 0 or greater." Text="&#9888; Enter a valid whole number."
+                                CssClass="field-validator" Display="Dynamic" />
                         </div>
                         <div class="form-group">
-                            <label class="form-label" for="edit-inv-price">Price Per Unit (&#8377;)</label>
-                            <input type="number" id="edit-inv-price" class="form-control" min="0" step="any" value="308" oninput="calcEditInventoryTotal()" />
+                            <label class="form-label" for="txtEditItemPrice">Price Per Unit (&#8377;) *</label>
+                            <asp:TextBox ID="txtEditItemPrice" runat="server" ClientIDMode="Static" CssClass="form-control" oninput="calcEditInventoryTotal()" />
+                            <asp:RequiredFieldValidator ID="rfvEditItemPrice" runat="server"
+                                ControlToValidate="txtEditItemPrice" ValidationGroup="EditItemGroup"
+                                ErrorMessage="Price Per Unit is required." Text="&#9888; Price is required."
+                                CssClass="field-validator" Display="Dynamic" />
+                            <asp:RangeValidator ID="rvEditItemPrice" runat="server"
+                                ControlToValidate="txtEditItemPrice" ValidationGroup="EditItemGroup"
+                                Type="Double" MinimumValue="1" MaximumValue="10000000"
+                                ErrorMessage="Price must be greater than 0." Text="&#9888; Price must be greater than 0."
+                                CssClass="field-validator" Display="Dynamic" />
                         </div>
                     </div>
 
-                    <!-- Pre-calculated Total Stock Value Preview -->
                     <div class="form-group">
                         <div id="edit-inv-total-preview" class="total-preview" aria-live="polite">
-                            Total Stock Value = 284 &times; &#8377;308 = <strong>&#8377;87,472</strong>
+                            Total Stock Value = 0 &times; &#8377;0 = <strong>&#8377;0</strong>
                         </div>
                     </div>
 
-                    <!-- PRE-FILLED WORKSHOP DETAILS SUBSECTION -->
                     <div class="workshop-section">
                         <div class="workshop-label">Workshop Manufacturing &amp; Touch Details</div>
-                        
-                        <!-- Row 1 -->
                         <div class="form-row form-row-3">
                             <div class="form-group">
-                                <label class="form-label" for="edit-ws-date">Workshop Date</label>
-                                <input type="date" id="edit-ws-date" class="form-control" value="2026-06-10" />
+                                <label class="form-label" for="txtEditWsDate">Workshop Date</label>
+                                <asp:TextBox ID="txtEditWsDate" runat="server" ClientIDMode="Static" TextMode="Date" CssClass="form-control" />
                             </div>
                             <div class="form-group">
-                                <label class="form-label" for="edit-ws-prod">Product Name</label>
-                                <input type="text" id="edit-ws-prod" class="form-control" value="999 Fine Silver Bar 1kg" />
+                                <label class="form-label" for="txtEditWsProd">Product Name</label>
+                                <asp:TextBox ID="txtEditWsProd" runat="server" ClientIDMode="Static" CssClass="form-control" />
                             </div>
                             <div class="form-group">
-                                <label class="form-label" for="edit-ws-aapel">Aapel Weight (g)</label>
-                                <input type="number" id="edit-ws-aapel" class="form-control" step="0.01" value="1020.50" />
+                                <label class="form-label" for="txtEditWsAapel">Aapel Weight (g)</label>
+                                <asp:TextBox ID="txtEditWsAapel" runat="server" ClientIDMode="Static" CssClass="form-control" />
                             </div>
                         </div>
 
-                        <!-- Row 2 -->
                         <div class="form-row form-row-3">
                             <div class="form-group">
-                                <label class="form-label" for="edit-ws-tuchwt">Tuch Weight (g)</label>
-                                <input type="number" id="edit-ws-tuchwt" class="form-control" step="0.01" value="1000.00" />
+                                <label class="form-label" for="txtEditWsTuchWt">Tuch Weight (g)</label>
+                                <asp:TextBox ID="txtEditWsTuchWt" runat="server" ClientIDMode="Static" CssClass="form-control" />
                             </div>
                             <div class="form-group">
-                                <label class="form-label" for="edit-ws-netwt">Net Weight (g)</label>
-                                <input type="number" id="edit-ws-netwt" class="form-control" step="0.01" value="1000.00" />
+                                <label class="form-label" for="txtEditWsNetWt">Net Weight (g)</label>
+                                <asp:TextBox ID="txtEditWsNetWt" runat="server" ClientIDMode="Static" CssClass="form-control" />
                             </div>
                             <div class="form-group">
-                                <label class="form-label" for="edit-ws-tuch">Tuch (Purity %)</label>
-                                <input type="number" id="edit-ws-tuch" class="form-control" step="0.01" value="99.90" />
+                                <label class="form-label" for="txtEditWsTuch">Tuch (Purity %)</label>
+                                <asp:TextBox ID="txtEditWsTuch" runat="server" ClientIDMode="Static" CssClass="form-control" />
                             </div>
                         </div>
 
-                        <!-- Row 3 -->
                         <div class="form-row form-row-3">
                             <div class="form-group">
-                                <label class="form-label" for="edit-ws-fine">Fine (g)</label>
-                                <input type="number" id="edit-ws-fine" class="form-control" step="0.01" value="999.00" />
+                                <label class="form-label" for="txtEditWsFine">Fine (g)</label>
+                                <asp:TextBox ID="txtEditWsFine" runat="server" ClientIDMode="Static" CssClass="form-control" />
                             </div>
                             <div class="form-group">
-                                <label class="form-label" for="edit-ws-labour">Labour (&#8377;)</label>
-                                <input type="number" id="edit-ws-labour" class="form-control" step="0.01" value="450.00" />
+                                <label class="form-label" for="txtEditWsLabour">Labour (&#8377;)</label>
+                                <asp:TextBox ID="txtEditWsLabour" runat="server" ClientIDMode="Static" CssClass="form-control" />
                             </div>
                             <div class="form-group">
-                                <label class="form-label" for="edit-ws-aavel-fine">Aavel Fine (g)</label>
-                                <input type="number" id="edit-ws-aavel-fine" class="form-control" step="0.01" value="999.00" />
+                                <label class="form-label" for="txtEditWsAavelFine">Aavel Fine (g)</label>
+                                <asp:TextBox ID="txtEditWsAavelFine" runat="server" ClientIDMode="Static" CssClass="form-control" />
                             </div>
                         </div>
 
-                        <!-- Row 4 -->
                         <div class="form-row form-row-2">
                             <div class="form-group">
-                                <label class="form-label" for="edit-ws-aavel-labour">Aavel Labour (&#8377;)</label>
-                                <input type="number" id="edit-ws-aavel-labour" class="form-control" step="0.01" value="450.00" />
+                                <label class="form-label" for="txtEditWsAavelLabour">Aavel Labour (&#8377;)</label>
+                                <asp:TextBox ID="txtEditWsAavelLabour" runat="server" ClientIDMode="Static" CssClass="form-control" />
                             </div>
                             <div class="form-group">
-                                <label class="form-label" for="edit-ws-rejection">Rejection Weight &amp; Touch</label>
-                                <input type="text" id="edit-ws-rejection" class="form-control" value="0.00g / 0%" />
+                                <label class="form-label" for="txtEditWsRejection">Rejection Weight &amp; Touch</label>
+                                <asp:TextBox ID="txtEditWsRejection" runat="server" ClientIDMode="Static" CssClass="form-control" />
                             </div>
                         </div>
-
-                    </div><!-- End Pre-filled Workshop Section -->
-
-                </div><!-- End Modal Body -->
-
-                <!-- MODAL FOOTER -->
-                <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
-                    <button type="button" class="btn btn-primary" onclick="submitEditItem()">Update Item</button>
+                    </div>
                 </div>
 
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <asp:Button ID="btnUpdateItem" runat="server"
+                        Text="Update Item"
+                        CssClass="btn btn-primary"
+                        ValidationGroup="EditItemGroup"
+                        CausesValidation="true"
+                        OnClick="btnUpdateItem_Click" />
+                </div>
             </div>
         </div>
-    </div><!-- End Edit Item Modal -->
+    </div>
 
-
-    <!-- ========================================================================== -->
-    <!-- CLIENT-SIDE SCRIPTING: FILTERING & EDIT CALCULATIONS                       -->
-    <!-- Purpose: Enhances user interactivity without full-page server round-trips  -->
-    <!-- ========================================================================== -->
     <script>
-        // Multi-criteria client-side filtering for Category & Purity dropdowns
+        const INVENTORY_DATA = <%= InventoryJson %>;
+        const TOTAL_ITEMS_COUNT = <%= InventoryList.Count %>;
+
+        function openEditItemModal(sku) {
+            const d = INVENTORY_DATA[sku];
+            if (!d) return;
+
+            document.getElementById('hfEditItemSku').value = d.sku;
+            document.getElementById('edit-sku-badge').textContent = d.sku;
+            document.getElementById('txtEditItemName').value = d.name;
+            document.getElementById('ddlEditItemCat').value = d.category;
+            document.getElementById('ddlEditItemPurity').value = d.purity;
+            document.getElementById('txtEditItemWeight').value = d.weight;
+            document.getElementById('ddlEditItemStatus').value = d.status;
+            document.getElementById('txtEditItemQty').value = d.qty;
+            document.getElementById('txtEditItemPrice').value = d.price;
+
+            document.getElementById('txtEditWsDate').value = d.wsDate || '';
+            document.getElementById('txtEditWsProd').value = d.wsProd || '';
+            document.getElementById('txtEditWsAapel').value = d.wsAapel || '';
+            document.getElementById('txtEditWsTuchWt').value = d.wsTuchWt || '';
+            document.getElementById('txtEditWsNetWt').value = d.wsNetWt || '';
+            document.getElementById('txtEditWsTuch').value = d.wsTuch || '';
+            document.getElementById('txtEditWsFine').value = d.wsFine || '';
+            document.getElementById('txtEditWsLabour').value = d.wsLabour || '';
+            document.getElementById('txtEditWsAavelFine').value = d.wsAavelFine || '';
+            document.getElementById('txtEditWsAavelLabour').value = d.wsAavelLabour || '';
+            document.getElementById('txtEditWsRejection').value = d.wsRejection || '';
+
+            calcEditInventoryTotal();
+
+            const modal = bootstrap.Modal.getOrCreateInstance(document.getElementById('editItemModal'));
+            modal.show();
+        }
+
         function applyDropdownFilters() {
             var catFilter = document.getElementById('inv-cat-filter').value;
             var purityFilter = document.getElementById('inv-purity-filter').value;
-            var table = document.getElementById('inventory-table');
-            var rows = table.querySelectorAll('tbody tr');
+            var rows = document.querySelectorAll('#inventory-table tbody tr');
             var visibleCount = 0;
 
             rows.forEach(function (row) {
                 var rowCat = row.getAttribute('data-cat') || '';
                 var rowPurity = row.getAttribute('data-purity') || '';
-
                 var matchCat = (catFilter === 'All' || rowCat.toLowerCase() === catFilter.toLowerCase());
                 var matchPurity = (purityFilter === 'All' || rowPurity.toLowerCase() === purityFilter.toLowerCase());
-
                 if (matchCat && matchPurity) {
                     row.style.display = '';
                     visibleCount++;
@@ -774,19 +581,14 @@
                 }
             });
 
-            // Update footer count indicator
             var footer = document.getElementById('inv-table-footer');
-            if (footer) {
-                footer.textContent = 'Showing ' + visibleCount + ' of 10 items';
-            }
+            if (footer) footer.textContent = 'Showing ' + visibleCount + ' of ' + TOTAL_ITEMS_COUNT + ' items';
         }
 
-        // Date range filtering
         function filterByDateRange() {
             var from = document.getElementById('inv-date-from').value;
             var to = document.getElementById('inv-date-to').value;
-            var table = document.getElementById('inventory-table');
-            var rows = table.querySelectorAll('tbody tr');
+            var rows = document.querySelectorAll('#inventory-table tbody tr');
             var visibleCount = 0;
 
             rows.forEach(function (row) {
@@ -794,52 +596,31 @@
                 var show = true;
                 if (from && rowDate < from) show = false;
                 if (to && rowDate > to) show = false;
-
-                if (show) {
-                    row.style.display = '';
-                    visibleCount++;
-                } else {
-                    row.style.display = 'none';
-                }
+                if (show) { row.style.display = ''; visibleCount++; }
+                else { row.style.display = 'none'; }
             });
 
             var footer = document.getElementById('inv-table-footer');
-            if (footer) {
-                footer.textContent = 'Showing ' + visibleCount + ' of 10 items';
-            }
+            if (footer) footer.textContent = 'Showing ' + visibleCount + ' of ' + TOTAL_ITEMS_COUNT + ' items';
         }
 
-        // Reset Date Range
         function resetDateRange() {
-            document.getElementById('inv-date-from').value = '2026-06-01';
-            document.getElementById('inv-date-to').value = '2026-08-31';
+            document.getElementById('inv-date-from').value = '2026-01-01';
+            document.getElementById('inv-date-to').value = '2026-12-31';
+            document.getElementById('inv-cat-filter').value = 'All';
+            document.getElementById('inv-purity-filter').value = 'All';
+            document.getElementById('inv-search').value = '';
             applyDropdownFilters();
         }
 
-        // Dynamic Valuation calculation for Edit Modal
         function calcEditInventoryTotal() {
-            var qty = parseFloat(document.getElementById('edit-inv-qty').value) || 0;
-            var price = parseFloat(document.getElementById('edit-inv-price').value) || 0;
+            var qty = parseFloat(document.getElementById('txtEditItemQty').value) || 0;
+            var price = parseFloat(document.getElementById('txtEditItemPrice').value) || 0;
             var total = qty * price;
             var previewEl = document.getElementById('edit-inv-total-preview');
             if (previewEl) {
                 previewEl.innerHTML = 'Total Stock Value = ' + qty + ' &times; &#8377;' + price.toLocaleString('en-IN') + ' = <strong>&#8377;' + total.toLocaleString('en-IN') + '</strong>';
             }
-        }
-
-        // Notification helpers for modal submissions
-        function submitNewItem() {
-            alert('Item added successfully to inventory.');
-            var modalEl = document.getElementById('addItemModal');
-            var modal = bootstrap.Modal.getInstance(modalEl);
-            if (modal) modal.hide();
-        }
-
-        function submitEditItem() {
-            alert('Inventory item SLV-0041 updated successfully.');
-            var modalEl = document.getElementById('editItemModal');
-            var modal = bootstrap.Modal.getInstance(modalEl);
-            if (modal) modal.hide();
         }
     </script>
 

@@ -32,7 +32,7 @@
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet" />
     
     <!-- SilverCore Design System Stylesheet: Custom CSS tokens, layouts, tables, and component classes -->
-    <link href="<%: ResolveUrl("~/Content/site.css") %>" rel="stylesheet" />
+    <link href="<%: ResolveUrl("~/Content/site.css") %>?v=2" rel="stylesheet" />
     
     <!-- Head Content Placeholder: Allows individual child pages to append page-specific stylesheets or metadata -->
     <asp:ContentPlaceHolder ID="HeadContent" runat="server" />
@@ -69,6 +69,16 @@
                             <rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/>
                         </svg>
                         Overview
+                    </a>
+
+                    <!-- Orders &amp; Logistics -->
+                    <a href="<%: ResolveUrl("~/Admin/Orders.aspx") %>" class="nav-item <%: GetNavClass("Orders") %>">
+                        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/>
+                            <line x1="3" y1="6" x2="21" y2="6"/>
+                            <path d="M16 10a4 4 0 0 1-8 0"/>
+                        </svg>
+                        Orders
                     </a>
                     
                     <!-- Inventory Management -->
@@ -118,13 +128,13 @@
                 <!-- Sidebar Footer: Displays authenticated administrator and session exit trigger -->
                 <div class="sidebar-footer">
                     <div class="user-info">
-                        <div class="user-avatar">RK</div>
+                        <div class="user-avatar"><%= ActiveUserAvatar %></div>
                         <div>
-                            <div class="user-name">Rajan Kapoor</div>
-                            <div class="user-role">Admin</div>
+                            <div class="user-name"><%= ActiveUserName %></div>
+                            <div class="user-role"><%= ActiveUserRole %></div>
                         </div>
                     </div>
-                    <a href="<%: ResolveUrl("~/Login.aspx") %>" class="signout-btn" title="Sign out of Admin session">
+                    <a href="<%: ResolveUrl("~/Login.aspx?logout=1") %>" class="signout-btn" title="Sign out of Admin session">
                         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                             <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/>
                         </svg>
@@ -145,17 +155,38 @@
                         <div class="page-subtitle"><asp:Literal ID="PageSubtitleLiteral" runat="server" /></div>
                     </div>
                     <div class="topbar-right">
-                        <!-- Global search field -->
+                        <!-- Global search field: press Enter to search across Orders -->
                         <div class="search-box">
                             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                                 <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
                             </svg>
-                            <input type="text" placeholder="Search orders, stock, clients..." />
+                            <input type="text" id="global-admin-search" placeholder="Search orders, clients (Enter)..."
+                                   onkeydown="if(event.key==='Enter'){event.preventDefault(); var v=this.value.trim(); if(v) window.location.href='<%: ResolveUrl("~/Admin/Orders.aspx") %>?q='+encodeURIComponent(v);}" />
                         </div>
                         <!-- Live Date Display (populated automatically via silvercore.js) -->
                         <span class="topbar-date" id="topbar-date"></span>
-                        <!-- Notification trigger -->
-                        <button type="button" class="bell-btn" title="System Notifications"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="vertical-align: middle;"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg></button>
+                        <!-- Notification trigger dropdown backed by SilverCoreDB alerts -->
+                        <div class="dropdown">
+                            <button type="button" class="bell-btn" data-bs-toggle="dropdown" aria-expanded="false" title="System Notifications" style="position: relative;">
+                                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="vertical-align: middle;"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+                                <% if (AdminAlerts.Count > 0) { %>
+                                <span style="position:absolute;top:-4px;right:-4px;background:#ef4444;color:#fff;font-size:10px;font-weight:700;min-width:16px;height:16px;border-radius:50%;display:flex;align-items:center;justify-content:center;padding:0 3px;"><%= AdminAlerts.Count %></span>
+                                <% } %>
+                            </button>
+                            <div class="dropdown-menu dropdown-menu-end shadow-sm" style="width: 310px; padding: 8px 0; border-radius: 10px;">
+                                <div style="padding: 8px 14px; font-size: 11.5px; font-weight: 700; color: var(--text-muted); border-bottom: 1px solid var(--border); text-transform: uppercase;">
+                                    Operational Alerts (<%= AdminAlerts.Count %>)
+                                </div>
+                                <% if (AdminAlerts.Count == 0) { %>
+                                    <div style="padding: 14px; font-size: 12.5px; color: var(--text-secondary); text-align: center;">All systems nominal. No pending alerts.</div>
+                                <% } else { foreach (var alertItem in AdminAlerts) { %>
+                                    <a class="dropdown-item" href="<%: ResolveUrl(alertItem.TargetUrl) %>" style="padding: 8px 14px; white-space: normal; border-bottom: 1px solid #f8fafc;">
+                                        <div style="font-size: 12.5px; font-weight: 600; color: var(--text-primary);"><%= Server.HtmlEncode(alertItem.Title) %></div>
+                                        <div style="font-size: 11.5px; color: var(--text-secondary);"><%= Server.HtmlEncode(alertItem.Detail) %></div>
+                                    </a>
+                                <% } } %>
+                            </div>
+                        </div>
                     </div>
                 </header>
 

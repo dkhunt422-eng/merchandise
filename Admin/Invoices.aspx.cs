@@ -1,149 +1,184 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
+using System.Web.Script.Serialization;
 using System.Web.UI;
+using System.Web.UI.WebControls;
+using merchandise.Data;
 
 namespace merchandise.Admin
 {
     /// <summary>
-    /// Invoices: Code-behind class for the Invoices & Billing management view.
-    /// In ASP.NET Web Forms architecture, this code-behind acts as the Controller / Page Model,
-    /// managing lifecycle events (Page_Load), exposing data models for child views, and interfacing
-    /// with the AdminMaster layout page to dynamically adjust page chrome and titles.
+    /// Invoices: Code-behind class for the Invoices &amp; Billing management view.
+    /// Backed by SilverCoreDB (tbl_Invoices + tbl_InvoiceItems + tbl_Customers).
+    /// Supports creating multi-item GST tax invoices using pure ASP.NET validation controls,
+    /// previewing/printing tax invoices, and marking pending/overdue invoices as Paid.
     /// </summary>
     public partial class Invoices : Page
     {
-        /// <summary>
-        /// InvoiceRecord: Represents a strongly-typed domain model for financial invoices.
-        /// Encapsulates billing metadata, debtor identification, line item summaries,
-        /// transaction timestamps, and visual badge classification for UI presentation.
-        /// </summary>
-        public class InvoiceRecord
-        {
-            /// <summary>Unique invoice identifier (e.g., INV-1001)</summary>
-            public string InvoiceId { get; set; }
+        public List<InvoiceDto> InvoiceList { get; private set; } = new List<InvoiceDto>();
+        public List<InventoryItemDto> CatalogItems { get; private set; } = new List<InventoryItemDto>();
 
-            /// <summary>Client or debtor business entity name</summary>
-            public string ClientName { get; set; }
+        public decimal TotalPaidAmount { get; private set; }
+        public int PaidCount { get; private set; }
+        public decimal TotalPendingAmount { get; private set; }
+        public int PendingCount { get; private set; }
+        public decimal TotalOverdueAmount { get; private set; }
+        public int OverdueCount { get; private set; }
+        public string InvoicesJson { get; private set; } = "{}";
 
-            /// <summary>Unique client code and geographical location descriptor</summary>
-            public string ClientLocation { get; set; }
+        // Create Invoice Modal ASP.NET Controls (ValidationGroup="CreateInvGroup")
+        protected DropDownList ddlInvClient;
+        protected TextBox txtInvDate;
+        protected DropDownList ddlInvTerms;
+        protected TextBox txtInvNotes;
+        protected TextBox txtInvAssayCenter;
+        protected TextBox txtInvArtisanRef;
+        protected TextBox txtInvDispatchVault;
+        protected HiddenField hfInvoiceLinesJson;
+        protected Button btnCreateInvoice;
 
-            /// <summary>Summary description of silver bullion or jewelry line items</summary>
-            public string ItemsDescription { get; set; }
+        // Preview Modal HiddenField & Mark Paid button
+        protected HiddenField hfPreviewInvoiceNumber;
+        protected Button btnMarkInvoicePaid;
 
-            /// <summary>Date the invoice was officially executed</summary>
-            public DateTime InvoiceDate { get; set; }
-
-            /// <summary>Grand total payable in Indian Rupees (INR)</summary>
-            public decimal Amount { get; set; }
-
-            /// <summary>Payment settlement status: "Paid", "Pending", or "Overdue"</summary>
-            public string Status { get; set; }
-
-            /// <summary>CSS class for badge rendering (e.g., "badge-success", "badge-warning", "badge-danger")</summary>
-            public string BadgeClass { get; set; }
-        }
-
-        /// <summary>
-        /// InvoiceList: In-memory collection of realistic invoice mock records.
-        /// In production environments, this collection is populated from a SQL Server or Entity Framework data repository.
-        /// </summary>
-        public List<InvoiceRecord> InvoiceList { get; private set; }
-
-        /// <summary>
-        /// Page_Load: Standard ASP.NET lifecycle event invoked when the web form is requested.
-        /// Here we configure the master page headers, initialize mock billing records,
-        /// and ensure postbacks preserve relevant state.
-        /// </summary>
-        /// <param name="sender">The source of the event (the Invoices page instance).</param>
-        /// <param name="e">Event arguments containing execution context.</param>
         protected void Page_Load(object sender, EventArgs e)
         {
-            // -------------------------------------------------------------
-            // Step 1: Configure Master Page visual headings dynamically
-            // -------------------------------------------------------------
-            // Cast the Page.Master reference to our custom AdminMaster type to set strongly-typed properties
-            var master = Master as AdminMaster;
-            if (master != null)
+            if (Master is AdminMaster master)
             {
                 master.PageTitle = "Invoices";
                 master.PageSubtitle = "Manage client billing, tax invoices, payment receipts, and GST ledgers";
             }
 
-            // -------------------------------------------------------------
-            // Step 2: Initialize realistic sample ledger data on initial GET
-            // -------------------------------------------------------------
+            BindInvoicesData();
+
             if (!IsPostBack)
             {
-                InitializeInvoiceData();
+                PopulateClientDropdown();
+                if (txtInvDate != null && string.IsNullOrEmpty(txtInvDate.Text))
+                    txtInvDate.Text = DateTime.Today.ToString("yyyy-MM-dd");
             }
         }
 
-        /// <summary>
-        /// InitializeInvoiceData: Instantiates and populates the strongly-typed invoice ledger.
-        /// Provides realistic sample invoices reflecting bullion bars, sterling jewelry,
-        /// silver granules, and tableware orders across diverse Indian wholesale clients.
-        /// </summary>
-        private void InitializeInvoiceData()
+        private void PopulateClientDropdown()
         {
-            InvoiceList = new List<InvoiceRecord>
+            if (ddlInvClient == null) return;
+            ddlInvClient.Items.Clear();
+            ddlInvClient.Items.Add(new ListItem("Select client...", ""));
+            foreach (var c in SilverCoreRepository.GetCustomers())
             {
-                new InvoiceRecord
+                ddlInvClient.Items.Add(new ListItem($"{c.CompanyName} ({c.City}) - {c.CustomerCode}", c.CustomerId.ToString()));
+            }
+        }
+
+        private void BindInvoicesData()
+        {
+            InvoiceList = SilverCoreRepository.GetInvoices();
+            CatalogItems = SilverCoreRepository.GetInventoryItems();
+
+            PaidCount = InvoiceList.Count(i => i.Status == "Paid");
+            TotalPaidAmount = InvoiceList.Where(i => i.Status == "Paid").Sum(i => i.TotalAmount);
+
+            PendingCount = InvoiceList.Count(i => i.Status == "Pending");
+            TotalPendingAmount = InvoiceList.Where(i => i.Status == "Pending").Sum(i => i.TotalAmount);
+
+            OverdueCount = InvoiceList.Count(i => i.Status == "Overdue");
+            TotalOverdueAmount = InvoiceList.Where(i => i.Status == "Overdue").Sum(i => i.TotalAmount);
+
+            var map = InvoiceList.ToDictionary(
+                i => i.InvoiceNumber,
+                i => new
                 {
-                    InvoiceId = "INV-1001",
-                    ClientName = "Priya Ornaments",
-                    ClientLocation = "Client #C-102X · Mumbai",
-                    ItemsDescription = "925 Sterling Chain ×10, Filigree Pendant ×20",
-                    InvoiceDate = new DateTime(2026, 7, 28),
-                    Amount = 2720.00m,
-                    Status = "Paid",
-                    BadgeClass = "badge-success"
-                },
-                new InvoiceRecord
+                    invoiceNumber = i.InvoiceNumber,
+                    customerName = i.CustomerName,
+                    customerCode = i.CustomerCode,
+                    customerCity = i.CustomerCity,
+                    invoiceDate = i.InvoiceDate.ToString("yyyy-MM-dd"),
+                    dueDate = i.DueDate.ToString("yyyy-MM-dd"),
+                    subTotal = i.SubTotal,
+                    gstAmount = i.GstAmount,
+                    totalAmount = i.TotalAmount,
+                    status = i.Status,
+                    paymentTerms = i.PaymentTerms,
+                    assayCenter = i.AssayCenter,
+                    artisanRef = i.ArtisanRef,
+                    dispatchVault = i.DispatchVault,
+                    notes = i.Notes,
+                    items = i.Items.Select(x => new
+                    {
+                        description = x.ItemDescription,
+                        qty = x.Quantity,
+                        unitPrice = x.UnitPrice,
+                        lineTotal = x.LineTotal
+                    }).ToList()
+                });
+
+            InvoicesJson = new JavaScriptSerializer().Serialize(map);
+        }
+
+        /// <summary>
+        /// Server-side CustomValidator handler confirming at least 1 valid invoice line item was selected.
+        /// </summary>
+        protected void ValidateInvoiceLines(object source, ServerValidateEventArgs args)
+        {
+            try
+            {
+                string json = (hfInvoiceLinesJson?.Value ?? string.Empty).Trim();
+                if (string.IsNullOrEmpty(json))
                 {
-                    InvoiceId = "INV-1002",
-                    ClientName = "S.K. Bullion Corp.",
-                    ClientLocation = "Client #C-104B · Delhi",
-                    ItemsDescription = "999 Fine Silver Bar 1kg ×40",
-                    InvoiceDate = new DateTime(2026, 7, 22),
-                    Amount = 127744.00m,
-                    Status = "Paid",
-                    BadgeClass = "badge-success"
-                },
-                new InvoiceRecord
-                {
-                    InvoiceId = "INV-1003",
-                    ClientName = "Anand Jewellers",
-                    ClientLocation = "Client #C-108A · Ahmedabad",
-                    ItemsDescription = "925 Sterling Bracelet Set ×12",
-                    InvoiceDate = new DateTime(2026, 8, 1),
-                    Amount = 24216.00m,
-                    Status = "Pending",
-                    BadgeClass = "badge-warning"
-                },
-                new InvoiceRecord
-                {
-                    InvoiceId = "INV-1004",
-                    ClientName = "Nakoda Silver",
-                    ClientLocation = "Client #C-112Z · Surat",
-                    ItemsDescription = "Fine Silver Granules 5kg",
-                    InvoiceDate = new DateTime(2026, 7, 10),
-                    Amount = 59756.00m,
-                    Status = "Overdue",
-                    BadgeClass = "badge-danger"
-                },
-                new InvoiceRecord
-                {
-                    InvoiceId = "INV-1005",
-                    ClientName = "Heritage Silverware",
-                    ClientLocation = "Client #C-119F · Jaipur",
-                    ItemsDescription = "Dinner Spoon Set ×6, Tea Service ×2",
-                    InvoiceDate = new DateTime(2026, 7, 30),
-                    Amount = 14896.00m,
-                    Status = "Paid",
-                    BadgeClass = "badge-success"
+                    args.IsValid = false;
+                    return;
                 }
-            };
+                var lines = new JavaScriptSerializer().Deserialize<List<InvoiceLineInput>>(json);
+                args.IsValid = lines != null && lines.Any(l => l.Qty > 0 && l.UnitPrice > 0);
+            }
+            catch
+            {
+                args.IsValid = false;
+            }
+        }
+
+        protected void btnCreateInvoice_Click(object sender, EventArgs e)
+        {
+            if (!Page.IsValid)
+                return;
+
+            if (!int.TryParse(ddlInvClient?.SelectedValue, out int customerId))
+                return;
+
+            DateTime.TryParse(txtInvDate?.Text, out DateTime invDate);
+            if (invDate == DateTime.MinValue) invDate = DateTime.Today;
+
+            string json = (hfInvoiceLinesJson?.Value ?? "[]").Trim();
+            var lines = new JavaScriptSerializer().Deserialize<List<InvoiceLineInput>>(json) ?? new List<InvoiceLineInput>();
+            var validLines = lines.Where(l => l.Qty > 0 && l.UnitPrice > 0).ToList();
+            if (validLines.Count == 0) return;
+
+            SilverCoreRepository.CreateInvoice(
+                customerId,
+                invDate,
+                ddlInvTerms?.SelectedValue ?? "Net 30",
+                txtInvNotes?.Text?.Trim(),
+                txtInvAssayCenter?.Text?.Trim(),
+                txtInvArtisanRef?.Text?.Trim(),
+                txtInvDispatchVault?.Text?.Trim(),
+                validLines);
+
+            Response.Redirect(Request.RawUrl, false);
+            Context.ApplicationInstance.CompleteRequest();
+        }
+
+        protected void btnMarkInvoicePaid_Click(object sender, EventArgs e)
+        {
+            string invNum = (hfPreviewInvoiceNumber?.Value ?? string.Empty).Trim();
+            if (!string.IsNullOrEmpty(invNum))
+            {
+                SilverCoreRepository.UpdateInvoiceStatus(invNum, "Paid");
+            }
+
+            Response.Redirect(Request.RawUrl, false);
+            Context.ApplicationInstance.CompleteRequest();
         }
     }
 }

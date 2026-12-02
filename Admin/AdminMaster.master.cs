@@ -1,6 +1,9 @@
 using System;
+using System.Collections.Generic;
+using System.Web;
 using System.Web.UI;
 using System.Web.UI.WebControls;
+using merchandise.Data;
 
 namespace merchandise.Admin
 {
@@ -25,6 +28,14 @@ namespace merchandise.Admin
 
         /// <summary>Bound to: &lt;asp:Literal ID="PageSubtitleLiteral" runat="server" /&gt; in AdminMaster.Master</summary>
         protected Literal PageSubtitleLiteral;
+
+        /// <summary>Live session operator identity displayed in the sidebar footer.</summary>
+        public string ActiveUserName => HttpUtility.HtmlEncode(Session["UserName"] as string ?? "Rajan Kapoor");
+        public string ActiveUserRole => HttpUtility.HtmlEncode(Session["UserRole"] as string ?? "Admin");
+        public string ActiveUserAvatar => HttpUtility.HtmlEncode(Session["UserAvatar"] as string ?? "RK");
+
+        /// <summary>Live low-stock &amp; overdue invoice alerts for the topbar bell menu.</summary>
+        public List<NotificationDto> AdminAlerts { get; private set; } = new List<NotificationDto>();
 
         /// <summary>
         /// PageTitle: Public property enabling child pages to set or retrieve the primary page heading.
@@ -60,6 +71,16 @@ namespace merchandise.Admin
             if (string.IsNullOrEmpty(PageTitleLiteral.Text))
             {
                 PageTitleLiteral.Text = Page.Title ?? "SilverCore Admin";
+            }
+
+            // Populate real-time operational alerts from SilverCoreDB for the notification bell
+            try
+            {
+                AdminAlerts = SilverCoreRepository.GetAdminNotifications();
+            }
+            catch
+            {
+                AdminAlerts = new List<NotificationDto>();
             }
         }
 

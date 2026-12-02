@@ -127,6 +127,7 @@ CREATE TABLE dbo.tbl_Customers (
     OutstandingBalance  DECIMAL(18,2)       NOT NULL DEFAULT 0.00, -- Accounts Receivable in INR
     AssignedWorkshop    NVARCHAR(100)       NULL,     -- Default fabrication facility
     WorkshopSupervisor  NVARCHAR(100)       NULL,     -- Lead craftsman overseeing client orders
+    Address             NVARCHAR(300)       NULL,     -- Registered vault delivery address
     AvatarColorClass    NVARCHAR(30)        NOT NULL DEFAULT N'purple',
     Status              NVARCHAR(30)        NOT NULL DEFAULT N'Active',
     CreatedAt           DATETIME2           NOT NULL DEFAULT GETDATE(),
@@ -161,6 +162,7 @@ CREATE TABLE dbo.tbl_Suppliers (
     RefineryFacility    NVARCHAR(100)       NULL,
     QaAssayer           NVARCHAR(100)       NULL,
     MonthlyCapacityKg   INT                 NOT NULL DEFAULT 0,
+    Notes               NVARCHAR(300)       NULL,
     AvatarColorClass    NVARCHAR(30)        NOT NULL DEFAULT N'blue',
     Status              NVARCHAR(30)        NOT NULL DEFAULT N'Active',
     CreatedAt           DATETIME2           NOT NULL DEFAULT GETDATE(),
@@ -193,6 +195,7 @@ CREATE TABLE dbo.tbl_Employees (
     StationId           NVARCHAR(50)        NULL,
     Supervisor          NVARCHAR(100)       NULL,
     ClearanceLevel      NVARCHAR(50)        NULL,     -- Vault clearance rating (Level 1, Level 2, Master)
+    Notes               NVARCHAR(300)       NULL,
     AvatarColorClass    NVARCHAR(30)        NOT NULL DEFAULT N'blue',
     CreatedAt           DATETIME2           NOT NULL DEFAULT GETDATE(),
 
@@ -247,6 +250,9 @@ CREATE TABLE dbo.tbl_Orders (
     TotalAmount         DECIMAL(18,2)       NOT NULL DEFAULT 0.00,
     FulfillmentStatus   NVARCHAR(50)        NOT NULL DEFAULT N'Pending', -- 'Delivered', 'In Transit', 'Pending'
     PaymentStatus       NVARCHAR(50)        NOT NULL DEFAULT N'Unpaid',  -- 'Paid', 'Unpaid', 'Partial'
+    DispatchSlip        NVARCHAR(50)        NULL,
+    CourierPartner      NVARCHAR(120)       NULL,
+    EstDeliveryDate     DATE                NULL,
     CreatedAt           DATETIME2           NOT NULL DEFAULT GETDATE(),
 
     -- Constraints
@@ -296,6 +302,10 @@ CREATE TABLE dbo.tbl_Invoices (
     GstAmount           AS (CAST(ROUND(SubTotal * (GstRatePercent / 100.0), 2) AS DECIMAL(18,2))),
     TotalAmount         AS (CAST(SubTotal + ROUND(SubTotal * (GstRatePercent / 100.0), 2) AS DECIMAL(18,2))),
     Status              NVARCHAR(30)        NOT NULL DEFAULT N'Pending', -- 'Paid', 'Pending', 'Overdue'
+    PaymentTerms        NVARCHAR(50)        NULL,
+    AssayCenter         NVARCHAR(100)       NULL,
+    ArtisanRef          NVARCHAR(100)       NULL,
+    DispatchVault       NVARCHAR(100)       NULL,
     Notes               NVARCHAR(500)       NULL,
     CreatedAt           DATETIME2           NOT NULL DEFAULT GETDATE(),
 
@@ -412,109 +422,118 @@ GO
 -- 2. SEED CATEGORIES
 INSERT INTO dbo.tbl_Categories (CategoryName, Description, IconEmoji)
 VALUES 
-    (N'Bullion',  N'Refined silver cast & minted bars of 999/999.9 fine purity', N'🥈'),
-    (N'Jewelry',  N'925 Sterling silver chains, bracelets, rings & pendants',     N'💍'),
-    (N'Utensils', N'Hallmarked dinnerware, tea sets, and sacred pooja articles',  N'🍴'),
-    (N'Coins',    N'Legal tender and investment commemorative silver bullion coins', N'🪙'),
-    (N'Granules', N'Pure 999.9 fine silver industrial casting shots and grains',  N'✨');
+    (N'Bullion',  N'Refined silver cast & minted bars of 999/999.9 fine purity', N'Bullion'),
+    (N'Jewelry',  N'925 Sterling silver chains, bracelets, rings & pendants',     N'Jewelry'),
+    (N'Utensils', N'Hallmarked dinnerware, tea sets, and sacred pooja articles',  N'Utensils'),
+    (N'Coins',    N'Legal tender and investment commemorative silver bullion coins', N'Coins'),
+    (N'Granules', N'Pure 999.9 fine silver industrial casting shots and grains',  N'Granules');
 GO
 
 -- 3. SEED CUSTOMERS
-INSERT INTO dbo.tbl_Customers (CustomerCode, CompanyName, ContactPerson, City, Phone, Email, TotalVolumeKg, OutstandingBalance, AssignedWorkshop, WorkshopSupervisor, AvatarColorClass)
+INSERT INTO dbo.tbl_Customers (CustomerCode, UserId, CompanyName, ContactPerson, City, Phone, Email, TotalVolumeKg, OutstandingBalance, AssignedWorkshop, WorkshopSupervisor, Address, AvatarColorClass)
 VALUES 
-    (N'C-1021', N'Priya Ornaments Pvt Ltd', N'Priya Mehta',    N'Mumbai',    N'+91 98200 11234', N'priya@priyaornaments.com', 482.40, 124000.00, N'Zaveri Hall 1', N'Ramesh Nair',  N'purple'),
-    (N'C-1022', N'Raj Silver House',        N'Rajesh Kumar',   N'Jaipur',    N'+91 98100 44567', N'raj@rajsilverhouse.com',    218.60,      0.00, N'Johari Vault', N'Shalini Patel', N'green'),
-    (N'C-1023', N'Anand Jewellers',         N'Deepa Anand',    N'Chennai',   N'+91 97300 77890', N'orders@anandjewellers.in',  631.20,  87500.00, N'T-Nagar Lab',  N'Kiran Joshi',   N'teal'),
-    (N'C-1024', N'Sunshine Exports',        N'Harish Soni',    N'Ahmedabad', N'+91 99004 23456', N'harish@sunshineexports.com', 95.80,  32400.00, N'Manek Chowk',  N'Mohammed Farouk', N'orange'),
-    (N'C-1025', N'Heritage Silverware Co.', N'Meena Iyer',     N'Bengaluru', N'+91 96700 88901', N'meena@heritagesilver.in',   344.10,      0.00, N'South Hall',   N'Deepak Verma',  N'red'),
-    (N'C-1026', N'Nakoda Silver Traders',   N'Vikram Nakoda',  N'Surat',     N'+91 90000 55321', N'nakoda@nakodasilver.com',   527.90, 198600.00, N'Varachha Hub', N'Anita Sharma',  N'blue'),
-    (N'C-1027', N'S.K. Bullion Corp.',      N'Santosh Kapoor', N'New Delhi', N'+91 98800 66431', N'santosh@skbullion.com',     712.30,      0.00, N'Chandni Chowk', N'Suresh Babu',   N'green');
+    (N'C-1021', 3,    N'Priya Ornaments Pvt Ltd', N'Priya Mehta',    N'Mumbai',    N'+91 98200 11234', N'priya@priyaornaments.com', 482.40, 124000.00, N'Zaveri Hall 1', N'Ramesh Nair',     N'Unit 402, Zaveri Bazaar Bullion House, Kalbadevi, Mumbai - 400002', N'purple'),
+    (N'C-1022', NULL, N'Raj Silver House',        N'Rajesh Kumar',   N'Jaipur',    N'+91 98100 44567', N'raj@rajsilverhouse.com',    218.60,      0.00, N'Johari Vault',  N'Shalini Patel',   N'Shop 14, Johari Bazaar Main Road, Jaipur - 302003',                N'green'),
+    (N'C-1023', NULL, N'Anand Jewellers',         N'Deepa Anand',    N'Chennai',   N'+91 97300 77890', N'orders@anandjewellers.in',  631.20,  87500.00, N'T-Nagar Lab',   N'Kiran Joshi',     N'88 Usman Road, T. Nagar, Chennai - 600017',                        N'teal'),
+    (N'C-1024', NULL, N'Sunshine Exports',        N'Harish Soni',    N'Ahmedabad', N'+91 99004 23456', N'harish@sunshineexports.com', 95.80,  32400.00, N'Manek Chowk',   N'Mohammed Farouk', N'204 Manek Chowk Silver Market, Ahmedabad - 380001',                N'orange'),
+    (N'C-1025', NULL, N'Heritage Silverware Co.', N'Meena Iyer',     N'Bengaluru', N'+91 96700 88901', N'meena@heritagesilver.in',   344.10,      0.00, N'South Hall',    N'Deepak Verma',    N'19 Commercial Street, Bengaluru - 560001',                         N'red'),
+    (N'C-1026', NULL, N'Nakoda Silver Traders',   N'Vikram Nakoda',  N'Surat',     N'+91 90000 55321', N'nakoda@nakodasilver.com',   527.90, 198600.00, N'Varachha Hub',  N'Anita Sharma',    N'112 Bullion Plaza, Varachha Road, Surat - 395006',                 N'blue'),
+    (N'C-1027', NULL, N'S.K. Bullion Corp.',      N'Santosh Kapoor', N'New Delhi', N'+91 98800 66431', N'santosh@skbullion.com',     712.30,      0.00, N'Chandni Chowk', N'Suresh Babu',     N'310 Kucha Mahajani, Chandni Chowk, New Delhi - 110006',            N'green'),
+    (N'C-1028', 4,    N'Verma Bullion & Jewels',  N'Arjun Verma',    N'New Delhi', N'+91 98300 99887', N'arjun@silvercore.in',       145.00,  18500.00, N'Chandni Chowk', N'Suresh Babu',     N'45 Dariba Kalan, Chandni Chowk, New Delhi - 110006',               N'blue');
 GO
 
 -- 4. SEED SUPPLIERS
-INSERT INTO dbo.tbl_Suppliers (SupplierCode, SupplierName, Location, AvgPurityPercentage, CompletedShipments, LastShipmentDate, NextDeliveryDate, PaymentTerms, Rating, ContactPerson, Phone, Email, RefineryFacility, QaAssayer, MonthlyCapacityKg, AvatarColorClass, Status)
+INSERT INTO dbo.tbl_Suppliers (SupplierCode, SupplierName, Location, AvgPurityPercentage, CompletedShipments, LastShipmentDate, NextDeliveryDate, PaymentTerms, Rating, ContactPerson, Phone, Email, RefineryFacility, QaAssayer, MonthlyCapacityKg, Notes, AvatarColorClass, Status)
 VALUES 
-    (N'SUP-01', N'Hindustan Silver Refinery',  N'Mumbai, MH',    99.91, 18, '2026-07-31', '2026-08-14', N'Net 30',  4.80, N'Anil Deshmukh', N'+91 98200 44001', N'anil@hindustansilver.com', N'Refinery Unit 2, Thane', N'Dr. K. Mehta', 1500, N'blue',   N'Active'),
-    (N'SUP-02', N'Jaipur Metal Works',         N'Jaipur, RJ',    99.84, 11, '2026-07-22', '2026-08-20', N'Net 45',  4.50, N'Mahesh Sharma', N'+91 98140 33002', N'mahesh@jaipurmetal.com',   N'Sitapura Plant B',         N'S. Rathore',   800, N'orange', N'Active'),
-    (N'SUP-03', N'GlobalSilver Imports B.V.',  N'Amsterdam, NL', 99.97,  6, '2026-07-15', '2026-09-01', N'Net 60',  4.90, N'Jan Van Dijk',  N'+31 20 555 0192', N'j.vandijk@globalsilver.nl', N'Schiphol Vault Gateway',   N'M. De Jong',  3000, N'purple', N'Active'),
-    (N'SUP-04', N'Ahmedabad Smelters Ltd.',    N'Ahmedabad, GJ', 99.71,  4, '2026-06-30', NULL,         N'Advance', 3.90, N'Bhavin Patel',   N'+91 99090 12004', N'bhavin@ahmedabadsmelt.in', N'Naroda GIDC Facility',    N'P. Trivedi',   400, N'red',    N'Inactive'),
-    (N'SUP-05', N'Perth Mint Distribution',    N'Perth, WA',     99.99,  9, '2026-07-28', '2026-08-25', N'Net 30',  5.00, N'Sarah Jenkins', N'+61 8 9421 7222', N'sjenkins@perthmint.com.au', N'East Perth Bullion Vault', N'R. Clarke',  2500, N'teal',   N'Active');
+    (N'SUP-01', N'Hindustan Silver Refinery',  N'Mumbai, MH',    99.91, 18, '2026-07-31', '2026-08-14', N'Net 30',  4.80, N'Anil Deshmukh', N'+91 98200 44001', N'anil@hindustansilver.com', N'Refinery Unit 2, Thane',   N'Dr. K. Mehta', 1500, N'Primary accredited vendor for 999.0+ fine silver bullion bars.', N'blue',   N'Active'),
+    (N'SUP-02', N'Jaipur Metal Works',         N'Jaipur, RJ',    99.84, 11, '2026-07-22', '2026-08-20', N'Net 45',  4.50, N'Mahesh Sharma', N'+91 98140 33002', N'mahesh@jaipurmetal.com',   N'Sitapura Plant B',         N'S. Rathore',   800, N'Regional sterling silver sheet and wire supplier.',               N'orange', N'Active'),
+    (N'SUP-03', N'GlobalSilver Imports B.V.',  N'Amsterdam, NL', 99.97,  6, '2026-07-15', '2026-09-01', N'Net 60',  4.90, N'Jan Van Dijk',  N'+31 20 555 0192', N'j.vandijk@globalsilver.nl', N'Schiphol Vault Gateway',   N'M. De Jong',  3000, N'LBMA Good Delivery international cast bullion partner.',          N'purple', N'Active'),
+    (N'SUP-04', N'Ahmedabad Smelters Ltd.',    N'Ahmedabad, GJ', 99.71,  4, '2026-06-30', NULL,         N'Advance', 3.90, N'Bhavin Patel',   N'+91 99090 12004', N'bhavin@ahmedabadsmelt.in', N'Naroda GIDC Facility',    N'P. Trivedi',   400, N'Temporarily paused for crucible calibration.',                    N'red',    N'Inactive'),
+    (N'SUP-05', N'Perth Mint Distribution',    N'Perth, WA',     99.99,  9, '2026-07-28', '2026-08-25', N'Net 30',  5.00, N'Sarah Jenkins', N'+61 8 9421 7222', N'sjenkins@perthmint.com.au', N'East Perth Bullion Vault', N'R. Clarke',  2500, N'Sovereign 999.9 minted bullion bars & eagle coins.',              N'teal',   N'Active');
 GO
 
 -- 5. SEED EMPLOYEES
-INSERT INTO dbo.tbl_Employees (EmployeeCode, FullName, Role, Department, ShiftTiming, Phone, Email, DateJoined, AttendanceStatus, WorkshopAssignment, StationId, Supervisor, ClearanceLevel, AvatarColorClass)
+INSERT INTO dbo.tbl_Employees (EmployeeCode, FullName, Role, Department, ShiftTiming, Phone, Email, DateJoined, AttendanceStatus, WorkshopAssignment, StationId, Supervisor, ClearanceLevel, Notes, AvatarColorClass)
 VALUES 
-    (N'EMP-001', N'Ramesh Nair',          N'Floor Manager',    N'Operations', N'09:00–18:00', N'+91 98200 33001', N'ramesh@silvercore.in',  '2019-03-15', N'Present',  N'Central Hall', N'FL-01', N'Rajan Kapoor',  N'Level 3 (Vault)', N'blue'),
-    (N'EMP-002', N'Shalini Patel',        N'Head Appraiser',   N'Quality',    N'09:00–18:00', N'+91 98100 44002', N'shalini@silvercore.in', '2021-06-01', N'Present',  N'Assay Lab A',  N'QA-01', N'Rajan Kapoor',  N'Level 3 (Vault)', N'purple'),
-    (N'EMP-003', N'Kiran Joshi',          N'Sales Executive',  N'Sales',      N'10:00–19:00', N'+91 97200 55003', N'kiran@silvercore.in',   '2022-01-10', N'Present',  N'Trading Desk', N'SD-03', N'Vikram Shah',   N'Level 1',         N'green'),
-    (N'EMP-004', N'Mohammed Farouk',      N'Security Officer', N'Security',   N'07:00–15:00', N'+91 99001 66004', N'farouk@silvercore.in',  '2020-09-22', N'Present',  N'Vault Gate',   N'SEC-01',N'Ramesh Nair',   N'Master Armory',   N'orange'),
-    (N'EMP-005', N'Anita Sharma',         N'Appraiser',        N'Quality',    N'09:00–18:00', N'+91 90000 77005', N'anita@silvercore.in',   '2023-04-05', N'Absent',   N'Assay Lab B',  N'QA-02', N'Shalini Patel', N'Level 2',         N'red'),
-    (N'EMP-006', N'Deepak Verma',         N'Sales Executive',  N'Sales',      N'10:00–19:00', N'+91 98000 88006', N'deepak@silvercore.in',  '2022-11-18', N'Present',  N'Trading Desk', N'SD-04', N'Vikram Shah',   N'Level 1',         N'teal'),
-    (N'EMP-007', N'Preethi Subramaniam',  N'Accountant',       N'Finance',    N'09:30–18:30', N'+91 96600 99007', N'preethi@silvercore.in', '2021-02-28', N'Present',  N'Accounts Wing',N'FIN-01',N'Rajan Kapoor',  N'Financial Books', N'purple'),
-    (N'EMP-008', N'Arun Singh',           N'Security Officer', N'Security',   N'15:00–23:00', N'+91 97700 11008', N'arun@silvercore.in',     '2020-07-14', N'On Leave', N'Vault Gate',   N'SEC-02',N'Mohammed Farouk',N'Master Armory', N'orange'),
-    (N'EMP-009', N'Leena Kapoor',         N'Inventory Clerk',  N'Operations', N'09:00–18:00', N'+91 98300 22009', N'leena@silvercore.in',    '2024-01-08', N'Present',  N'Stock Registry',N'INV-01',N'Ramesh Nair', N'Level 2',         N'blue'),
-    (N'EMP-010', N'Suresh Babu',          N'IT Administrator', N'Technology', N'10:00–19:00', N'+91 90100 33010', N'suresh@silvercore.in',   '2023-08-20', N'Present',  N'Server Room',  N'IT-01', N'Rajan Kapoor',  N'Systems Admin',   N'teal');
+    (N'EMP-001', N'Ramesh Nair',          N'Floor Manager',    N'Operations', N'09:00-18:00', N'+91 98200 33001', N'ramesh@silvercore.in',  '2019-03-15', N'Present',  N'Central Hall',  N'FL-01', N'Rajan Kapoor',   N'Level 3', N'Shift lead for daily opening and vault weigh-ins.', N'blue'),
+    (N'EMP-002', N'Shalini Patel',        N'Head Appraiser',   N'Quality',    N'09:00-18:00', N'+91 98100 44002', N'shalini@silvercore.in', '2021-06-01', N'Present',  N'Assay Lab A',   N'QA-01', N'Rajan Kapoor',   N'Level 3', N'Certified XRF spectrometry & fire assay lead.',      N'purple'),
+    (N'EMP-003', N'Kiran Joshi',          N'Sales Executive',  N'Sales',      N'10:00-19:00', N'+91 97200 55003', N'kiran@silvercore.in',   '2022-01-10', N'Present',  N'Trading Desk',  N'SD-03', N'Vikram Shah',    N'Level 1', N'Institutional dealer accounts liaison.',             N'green'),
+    (N'EMP-004', N'Mohammed Farouk',      N'Security Officer', N'Security',   N'07:00-15:00', N'+91 99001 66004', N'farouk@silvercore.in',  '2020-09-22', N'Present',  N'Vault Gate',    N'SEC-01',N'Ramesh Nair',    N'Level 3', N'Dual-custody morning vault gate guard.',             N'orange'),
+    (N'EMP-005', N'Anita Sharma',         N'Appraiser',        N'Quality',    N'09:00-18:00', N'+91 90000 77005', N'anita@silvercore.in',   '2023-04-05', N'Absent',   N'Assay Lab B',   N'QA-02', N'Shalini Patel',  N'Level 2', N'Tuch purity tester and hallmarking verification.',   N'red'),
+    (N'EMP-006', N'Deepak Verma',         N'Sales Executive',  N'Sales',      N'10:00-19:00', N'+91 98000 88006', N'deepak@silvercore.in',  '2022-11-18', N'Present',  N'Trading Desk',  N'SD-04', N'Vikram Shah',    N'Level 1', N'South & West India bullion sales desk.',             N'teal'),
+    (N'EMP-007', N'Preethi Subramaniam',  N'Accountant',       N'Finance',    N'09:30-18:30', N'+91 96600 99007', N'preethi@silvercore.in', '2021-02-28', N'Present',  N'Accounts Wing', N'FIN-01',N'Rajan Kapoor',   N'Level 2', N'GST tax invoice reconciliation & RTGS clearing.',    N'purple'),
+    (N'EMP-008', N'Arun Singh',           N'Security Officer', N'Security',   N'15:00-23:00', N'+91 97700 11008', N'arun@silvercore.in',     '2020-07-14', N'On Leave', N'Vault Gate',    N'SEC-02',N'Mohammed Farouk',N'Level 3', N'Evening vault closure & armored dispatch escort.',   N'orange'),
+    (N'EMP-009', N'Leena Kapoor',         N'Inventory Clerk',  N'Operations', N'09:00-18:00', N'+91 98300 22009', N'leena@silvercore.in',    '2024-01-08', N'Present',  N'Stock Registry',N'INV-01',N'Ramesh Nair',    N'Level 2', N'SKU barcoding and weight verification.',             N'blue'),
+    (N'EMP-010', N'Suresh Babu',          N'IT Administrator', N'Technology', N'10:00-19:00', N'+91 90100 33010', N'suresh@silvercore.in',   '2023-08-20', N'Present',  N'Server Room',   N'IT-01', N'Rajan Kapoor',   N'Level 3', N'MCX feed & ERP database uptime supervisor.',         N'teal');
 GO
 
 -- 6. SEED INVENTORY (Matching all 10 items displayed across Admin and Customer views)
 INSERT INTO dbo.tbl_Inventory (ItemSku, CategoryId, ItemName, WeightGrams, WeightDisplay, Purity, PurityPercent, StockQuantity, PricePerUnit, AddedDate, StockStatus)
 VALUES 
-    (N'SLV-0041', 1, N'999 Fine Silver Bar 1kg',    1000.00, N'1000g', N'999 Fine',   99.90,  284, 308.00, '2026-06-10', N'In Stock'),
-    (N'SLV-0042', 1, N'999 Fine Silver Bar 500g',    500.00, N'500g',  N'999 Fine',   99.90,  512, 154.00, '2026-06-15', N'In Stock'),
-    (N'SLV-0043', 2, N'925 Sterling Chain – 18"',     12.00, N'12g',   N'925 Sterling',92.50,   18, 132.00, '2026-07-02', N'Low Stock'),
-    (N'SLV-0044', 2, N'925 Sterling Bracelet Set',    28.00, N'28g',   N'925 Sterling',92.50,   94, 196.00, '2026-07-08', N'In Stock'),
-    (N'SLV-0045', 3, N'Dinner Spoon Set (6pc)',      180.00, N'180g',  N'800 Silver', 80.00,    7, 320.00, '2026-07-15', N'Low Stock'),
-    (N'SLV-0046', 4, N'1oz Silver Eagle Coin',        31.10, N'31.1g', N'999 Fine',   99.90,  640,  39.00, '2026-07-20', N'In Stock'),
-    (N'SLV-0047', 5, N'Fine Silver Granules',       1000.00, N'per kg',N'999.9 Fine', 99.99,   38,1156.00, '2026-07-25', N'In Stock'),
-    (N'SLV-0048', 3, N'Tea Service Set – 4pc',       640.00, N'640g',  N'925 Sterling',92.50,    0,5800.00, '2026-08-01', N'Out of Stock'),
-    (N'SLV-0049', 2, N'Filigree Pendant',              5.00, N'5g',    N'925 Sterling',92.50,  211,  70.00, '2026-08-05', N'In Stock'),
-    (N'SLV-0050', 1, N'999 Fine Silver Round 1oz',    31.10, N'31.1g', N'999 Fine',   99.90, 1200,  39.00, '2026-08-10', N'In Stock');
+    (N'SLV-0041', 1, N'999 Fine Silver Bar 1kg',    1000.00, N'1000g',  N'999 Fine',    99.90,  284,  308.00, '2026-06-10', N'In Stock'),
+    (N'SLV-0042', 1, N'999 Fine Silver Bar 500g',    500.00, N'500g',   N'999 Fine',    99.90,  512,  154.00, '2026-06-15', N'In Stock'),
+    (N'SLV-0043', 2, N'925 Sterling Chain - 18"',     12.00, N'12g',    N'925 Sterling',92.50,   18,  132.00, '2026-07-02', N'Low Stock'),
+    (N'SLV-0044', 2, N'925 Sterling Bracelet Set',    28.00, N'28g',    N'925 Sterling',92.50,   94,  196.00, '2026-07-08', N'In Stock'),
+    (N'SLV-0045', 3, N'Dinner Spoon Set (6pc)',      180.00, N'180g',   N'800 Silver',  80.00,    7,  320.00, '2026-07-15', N'Low Stock'),
+    (N'SLV-0046', 4, N'1oz Silver Eagle Coin',        31.10, N'31.1g',  N'999 Fine',    99.90,  640,   39.00, '2026-07-20', N'In Stock'),
+    (N'SLV-0047', 5, N'Fine Silver Granules',       1000.00, N'per kg', N'999.9 Fine',  99.99,   38, 1156.00, '2026-07-25', N'In Stock'),
+    (N'SLV-0048', 3, N'Tea Service Set - 4pc',       640.00, N'640g',   N'925 Sterling',92.50,    0, 5800.00, '2026-08-01', N'Out of Stock'),
+    (N'SLV-0049', 2, N'Filigree Pendant',              5.00, N'5g',     N'925 Sterling',92.50,  211,   70.00, '2026-08-05', N'In Stock'),
+    (N'SLV-0050', 1, N'999 Fine Silver Round 1oz',    31.10, N'31.1g',  N'999 Fine',    99.90, 1200,   39.00, '2026-08-10', N'In Stock');
 GO
 
 -- 7. SEED ORDERS
-INSERT INTO dbo.tbl_Orders (OrderNumber, CustomerId, OrderDate, Description, TotalAmount, FulfillmentStatus, PaymentStatus)
+INSERT INTO dbo.tbl_Orders (OrderNumber, CustomerId, OrderDate, Description, TotalAmount, FulfillmentStatus, PaymentStatus, DispatchSlip, CourierPartner, EstDeliveryDate)
 VALUES 
-    (N'ORD-8841', 1, '2026-07-28', N'Fine Silver Bars (12kg)',       36800.00, N'Delivered',  N'Paid'),
-    (N'ORD-8840', 7, '2026-07-26', N'999 Fine Silver Bar 1kg ×40',  124000.00, N'In Transit', N'Paid'),
-    (N'ORD-8839', 3, '2026-07-24', N'925 Sterling Bracelet Set ×12',  87500.00, N'In Transit', N'Unpaid'),
-    (N'ORD-8838', 6, '2026-07-20', N'Fine Silver Granules 5kg',       56400.00, N'Pending',    N'Unpaid'),
-    (N'ORD-8837', 5, '2026-07-18', N'Dinner Spoon Set ×6, Tea Set ×2',22100.00, N'Delivered',  N'Paid'),
-    (N'ORD-8762', 1, '2026-07-10', N'925 Sterling Chain Bulk',       58400.00, N'Delivered',  N'Paid'),
-    (N'ORD-8690', 1, '2026-06-24', N'Fine Silver Bar 1kg ×15',       46200.00, N'Delivered',  N'Unpaid'),
-    (N'ORD-8601', 1, '2026-06-05', N'Silver Granules 8kg',           77800.00, N'Delivered',  N'Unpaid'),
-    (N'ORD-8512', 1, '2026-05-18', N'925 Sterling Bracelet Set ×20', 38400.00, N'Delivered',  N'Paid'),
-    (N'ORD-8430', 1, '2026-04-30', N'Fine Silver Rounds 200oz',      62000.00, N'Delivered',  N'Paid');
+    (N'ORD-8841', 1, '2026-07-28', N'Fine Silver Bars (12kg)',         36800.00, N'Delivered',  N'Paid',   N'DSP-8841-MH', N'BVC Secured Logistics',               '2026-07-30'),
+    (N'ORD-8840', 7, '2026-07-26', N'999 Fine Silver Bar 1kg x40',    124000.00, N'In Transit', N'Paid',   N'DSP-8840-DL', N'Armored Vault Transit (DL-01)',     '2026-07-29'),
+    (N'ORD-8839', 3, '2026-07-24', N'925 Sterling Bracelet Set x12',   87500.00, N'In Transit', N'Unpaid', N'DSP-8839-TN', N'Malca-Amit Secured',                '2026-07-28'),
+    (N'ORD-8838', 6, '2026-07-20', N'Fine Silver Granules 5kg',        56400.00, N'Pending',    N'Unpaid', N'DSP-8838-GJ', N'Warehouse Dispatch Bay 3 (Pending)','2026-08-02'),
+    (N'ORD-8837', 5, '2026-07-18', N'Dinner Spoon Set x6, Tea Set x2', 22100.00, N'Delivered',  N'Paid',   N'DSP-8837-KA', N'BlueDart Apex Express',             '2026-07-21'),
+    (N'ORD-8762', 1, '2026-07-10', N'925 Sterling Chain Bulk',         58400.00, N'Delivered',  N'Paid',   N'DSP-8762-MH', N'BVC Secured Logistics',               '2026-07-13'),
+    (N'ORD-8690', 1, '2026-06-24', N'Fine Silver Bar 1kg x15',         46200.00, N'Delivered',  N'Unpaid', N'DSP-8690-MH', N'Sequel Logistics',                  '2026-06-27'),
+    (N'ORD-8601', 1, '2026-06-05', N'Silver Granules 8kg',             77800.00, N'Delivered',  N'Unpaid', N'DSP-8601-MH', N'Sequel Logistics',                  '2026-06-08'),
+    (N'ORD-8512', 1, '2026-05-18', N'925 Sterling Bracelet Set x20',   38400.00, N'Delivered',  N'Paid',   N'DSP-8512-MH', N'BVC Secured Logistics',               '2026-05-21'),
+    (N'ORD-8430', 1, '2026-04-30', N'Fine Silver Rounds 200oz',        62000.00, N'Delivered',  N'Paid',   N'DSP-8430-MH', N'Brinks Global Logistics',           '2026-05-03'),
+    (N'ORD-8842', 8, '2026-08-02', N'1oz Silver Eagle Coin x100',      18500.00, N'In Transit', N'Unpaid', N'DSP-8842-DL', N'BVC Secured Logistics',               '2026-08-05');
 GO
 
--- 8. SEED ORDER ITEMS (Items inside ORD-8841 & ORD-8840)
+-- 8. SEED ORDER ITEMS
 INSERT INTO dbo.tbl_OrderItems (OrderId, ItemId, ItemName, Quantity, UnitPrice)
 VALUES 
-    (1, 1,  N'999 Fine Silver Bar 1kg',   12, 308.00),
-    (2, 1,  N'999 Fine Silver Bar 1kg',   40, 308.00),
-    (3, 4,  N'925 Sterling Bracelet Set', 12, 196.00),
-    (4, 7,  N'Fine Silver Granules',       5, 1156.00),
-    (5, 5,  N'Dinner Spoon Set (6pc)',     6, 320.00);
+    (1,  1,  N'999 Fine Silver Bar 1kg',   12,  3066.67),
+    (2,  1,  N'999 Fine Silver Bar 1kg',   40,  3100.00),
+    (3,  4,  N'925 Sterling Bracelet Set', 12,  7291.67),
+    (4,  7,  N'Fine Silver Granules',       5, 11280.00),
+    (5,  5,  N'Dinner Spoon Set (6pc)',     6,  2350.00),
+    (5,  8,  N'Tea Service Set - 4pc',      2,  4000.00),
+    (6,  3,  N'925 Sterling Chain - 18"',  44,  1327.27),
+    (7,  1,  N'999 Fine Silver Bar 1kg',   15,  3080.00),
+    (8,  7,  N'Fine Silver Granules',       8,  9725.00),
+    (9,  4,  N'925 Sterling Bracelet Set', 20,  1920.00),
+    (10, 10, N'999 Fine Silver Round 1oz',200,   310.00),
+    (11, 6,  N'1oz Silver Eagle Coin',    100,   185.00);
 GO
 
 -- 9. SEED INVOICES
-INSERT INTO dbo.tbl_Invoices (InvoiceNumber, CustomerId, InvoiceDate, DueDate, SubTotal, Status, Notes)
+INSERT INTO dbo.tbl_Invoices (InvoiceNumber, CustomerId, InvoiceDate, DueDate, SubTotal, Status, PaymentTerms, AssayCenter, ArtisanRef, DispatchVault, Notes)
 VALUES 
-    (N'INV-1001', 1, '2026-07-28', '2026-08-28',   2640.78, N'Paid',    N'Delivered via secured courier to Zaveri Bazaar.'),
-    (N'INV-1002', 7, '2026-07-22', '2026-08-22', 124023.30, N'Paid',    N'Direct vault transfer dispatch.'),
-    (N'INV-1003', 3, '2026-08-01', '2026-08-31',  23510.68, N'Pending', N'30-day corporate credit terms.'),
-    (N'INV-1004', 6, '2026-07-10', '2026-08-10',  58015.53, N'Overdue', N'Payment reminder issued on 12-Aug-2026.'),
-    (N'INV-1005', 5, '2026-07-30', '2026-08-30',  14462.14, N'Paid',    N'Settled via RTGS net banking.');
+    (N'INV-1001', 1, '2026-07-28', '2026-08-28',   2640.78, N'Paid',    N'Net 30',    N'BIS Center Unit 4, SEEPZ', N'Master Silversmith Unit B', N'Vault #2 (Bullion Lock)', N'Delivered via secured courier to Zaveri Bazaar.'),
+    (N'INV-1002', 7, '2026-07-22', '2026-08-22', 124023.30, N'Paid',    N'Immediate', N'Delhi Hallmarking Lab 1',  N'Mint Casting Desk A',       N'Vault #1 (Main Bullion)', N'Direct vault transfer dispatch.'),
+    (N'INV-1003', 3, '2026-08-01', '2026-08-31',  23510.68, N'Pending', N'Net 30',    N'BIS Center Unit 4, SEEPZ', N'Sterling Unit C',           N'Vault #3 (Jewelry Safe)', N'30-day corporate credit terms.'),
+    (N'INV-1004', 6, '2026-07-10', '2026-08-10',  58015.53, N'Overdue', N'Net 30',    N'Surat Assay Office',       N'Refinery Batch Line 2',     N'Vault #2 (Bullion Lock)', N'Payment reminder issued on 12-Aug-2026.'),
+    (N'INV-1005', 5, '2026-07-30', '2026-08-30',  14462.14, N'Paid',    N'Net 15',    N'BIS Center Unit 4, SEEPZ', N'Silverware Polishing Bench',N'Vault #3 (Jewelry Safe)', N'Settled via RTGS net banking.');
 GO
 
 -- 10. SEED INVOICE ITEMS
 INSERT INTO dbo.tbl_InvoiceItems (InvoiceId, ItemId, ItemDescription, Quantity, UnitPrice)
 VALUES 
-    (1, 3, N'925 Sterling Chain ×10',           10, 132.00),
-    (1, 9, N'Filigree Pendant ×20',             20,  70.00),
-    (2, 1, N'999 Fine Silver Bar 1kg ×40',      40, 308.00),
-    (3, 4, N'925 Sterling Bracelet Set ×12',    12, 196.00),
+    (1, 3, N'925 Sterling Chain x10',           10, 132.00),
+    (1, 9, N'Filigree Pendant x20',             20,  70.00),
+    (2, 1, N'999 Fine Silver Bar 1kg x40',      40, 308.00),
+    (3, 4, N'925 Sterling Bracelet Set x12',    12, 196.00),
     (4, 7, N'Fine Silver Granules 5kg',          5,1156.00),
-    (5, 5, N'Dinner Spoon Set (6pc) ×6',         6, 320.00);
+    (5, 5, N'Dinner Spoon Set (6pc) x6',         6, 320.00);
 GO
 
 -- 11. SEED WORKSHOP DETAILS (Indian Bullion Assaying & Casting Ledger)

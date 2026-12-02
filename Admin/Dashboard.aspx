@@ -1,4 +1,5 @@
 <%@ Page Title="Overview Dashboard | SilverCore" Language="C#" MasterPageFile="~/Admin/AdminMaster.Master" AutoEventWireup="true" CodeBehind="Dashboard.aspx.cs" Inherits="merchandise.Admin.Dashboard" %>
+<%@ Import Namespace="merchandise.Data" %>
 
 <%-- 
 ================================================================================
@@ -48,10 +49,10 @@
                 </span>
             </div>
             <div class="metal-price">
-                &#8377;88,420<span style="font-size: 14px; font-weight: 500; color: var(--text-secondary); margin-left: 2px;">/kg</span>
+                &#8377;<%= SilverRate != null ? SilverCoreRepository.FormatInr(SilverRate.CurrentRate) : "88,420" %><span style="font-size: 14px; font-weight: 500; color: var(--text-secondary); margin-left: 2px;"><%= SilverRate != null ? SilverRate.Unit : "/kg" %></span>
             </div>
-            <div class="metal-change up">
-                &uarr; +&#8377;1,220 vs yesterday
+            <div class="metal-change <%= (SilverRate == null || SilverRate.IsPositive) ? "up" : "down" %>">
+                <%= (SilverRate == null || SilverRate.IsPositive) ? "&uarr; +" : "&darr; -" %>&#8377;<%= SilverRate != null ? SilverCoreRepository.FormatInr(Math.Abs(SilverRate.ChangeAmount)) : "1,220" %> vs yesterday
             </div>
         </div>
 
@@ -64,13 +65,13 @@
                     <div class="metal-unit">Spot Price &bull; 24K 999</div>
                 </div>
                 <!-- Percentage change badge with positive trend indicator -->
-                <span class="metal-badge up">&uarr; +0.86%</span>
+                <span class="metal-badge <%= (GoldRate == null || GoldRate.IsPositive) ? "up" : "down" %>"><%= (GoldRate == null || GoldRate.IsPositive) ? "&uarr; +" : "&darr; " %><%= GoldRate != null ? GoldRate.ChangePercentage.ToString("0.00") : "0.86" %>%</span>
             </div>
             <div class="metal-price">
-                &#8377;73,840<span style="font-size: 14px; font-weight: 500; color: var(--text-secondary); margin-left: 2px;">/10g</span>
+                &#8377;<%= GoldRate != null ? SilverCoreRepository.FormatInr(GoldRate.CurrentRate) : "73,840" %><span style="font-size: 14px; font-weight: 500; color: var(--text-secondary); margin-left: 2px;"><%= GoldRate != null ? GoldRate.Unit : "/10g" %></span>
             </div>
-            <div class="metal-change up">
-                &uarr; +&#8377;630 vs yesterday
+            <div class="metal-change <%= (GoldRate == null || GoldRate.IsPositive) ? "up" : "down" %>">
+                <%= (GoldRate == null || GoldRate.IsPositive) ? "&uarr; +" : "&darr; -" %>&#8377;<%= GoldRate != null ? SilverCoreRepository.FormatInr(Math.Abs(GoldRate.ChangeAmount)) : "630" %> vs yesterday
             </div>
         </div>
 
@@ -83,13 +84,13 @@
                     <div class="metal-unit">Industrial Grade A</div>
                 </div>
                 <!-- Percentage change badge with negative trend indicator -->
-                <span class="metal-badge down">&darr; -1.03%</span>
+                <span class="metal-badge <%= (CopperRate != null && CopperRate.IsPositive) ? "up" : "down" %>"><%= (CopperRate != null && CopperRate.IsPositive) ? "&uarr; +" : "&darr; " %><%= CopperRate != null ? CopperRate.ChangePercentage.ToString("0.00") : "-1.03" %>%</span>
             </div>
             <div class="metal-price">
-                &#8377;862<span style="font-size: 14px; font-weight: 500; color: var(--text-secondary); margin-left: 2px;">/kg</span>
+                &#8377;<%= CopperRate != null ? SilverCoreRepository.FormatInr(CopperRate.CurrentRate) : "862" %><span style="font-size: 14px; font-weight: 500; color: var(--text-secondary); margin-left: 2px;"><%= CopperRate != null ? CopperRate.Unit : "/kg" %></span>
             </div>
-            <div class="metal-change down">
-                &darr; -&#8377;9 vs yesterday
+            <div class="metal-change <%= (CopperRate != null && CopperRate.IsPositive) ? "up" : "down" %>">
+                <%= (CopperRate != null && CopperRate.IsPositive) ? "&uarr; +" : "&darr; -" %>&#8377;<%= CopperRate != null ? SilverCoreRepository.FormatInr(Math.Abs(CopperRate.ChangeAmount)) : "9" %> vs yesterday
             </div>
         </div>
 
@@ -112,10 +113,10 @@
             </div>
             <div class="stat-label">Total Silver Stock</div>
             <div class="stat-value blue">
-                602 <span style="font-size: 18px; font-weight: 600;">kg</span>
+                <%= TotalStockKg.ToString("N1") %> <span style="font-size: 18px; font-weight: 600;">kg</span>
             </div>
             <div class="stat-sub">
-                <span style="color: var(--success); font-weight: 600;">&uarr; +3.2%</span> Across all categories
+                <span style="color: var(--success); font-weight: 600;"><%= TotalSkus %> SKUs</span> Across all categories
             </div>
         </div>
 
@@ -127,9 +128,9 @@
                 &#128722;
             </div>
             <div class="stat-label">Active Orders</div>
-            <div class="stat-value orange">5</div>
+            <div class="stat-value orange"><%= ActiveOrdersCount %></div>
             <div class="stat-sub">
-                <span style="color: var(--warning); font-weight: 600;">+2</span> require action today
+                <span style="color: var(--warning); font-weight: 600;"><%= PendingOrdersCount %></span> pending warehouse dispatch
             </div>
         </div>
 
@@ -140,10 +141,10 @@
                 <!-- Delivery truck icon representing inbound/outbound transit shipments -->
                 &#128666;
             </div>
-            <div class="stat-label">Pending Deliveries</div>
-            <div class="stat-value purple">4</div>
+            <div class="stat-label">Supplier Deliveries</div>
+            <div class="stat-value purple"><%= UpcomingDeliveriesCount %></div>
             <div class="stat-sub">
-                Next: <strong>Aug 14</strong> &bull; GlobalSilver
+                <%= NextDeliveryText %>
             </div>
         </div>
 
@@ -181,85 +182,22 @@
                         </tr>
                     </thead>
                     <tbody>
-                        <!-- ORDER ROW 1: Delivered status -->
+                        <% foreach (var ord in RecentOrders) { %>
                         <tr>
-                            <td class="cell-primary">ORD-8841</td>
+                            <td class="cell-primary"><%= Server.HtmlEncode(ord.OrderNumber) %></td>
                             <td>
-                                <div class="cell-primary">Priya Ornaments</div>
-                                <div class="cell-secondary">Ahmedabad &bull; 925 Jewelry</div>
+                                <div class="cell-primary"><%= Server.HtmlEncode(ord.CustomerName) %></div>
+                                <div class="cell-secondary"><%= Server.HtmlEncode(ord.CustomerCity) %> &bull; <%= Server.HtmlEncode(ord.Description) %></div>
                             </td>
-                            <td class="cell-amount" style="text-align: right;">&#8377;36,800</td>
+                            <td class="cell-amount" style="text-align: right;">&#8377;<%= SilverCoreRepository.FormatInr(ord.TotalAmount) %></td>
                             <td style="text-align: center;">
-                                <span class="badge badge-success">Delivered</span>
+                                <span class="badge <%= ord.FulfillmentBadgeClass %>"><%= Server.HtmlEncode(ord.FulfillmentStatus) %></span>
                             </td>
                             <td style="text-align: right;">
-                                <a href="Orders.aspx?id=ORD-8841" class="cell-link" title="View details for ORD-8841">View</a>
+                                <a href="Orders.aspx?id=<%= Server.UrlEncode(ord.OrderNumber) %>" class="cell-link" title="View details for <%= Server.HtmlEncode(ord.OrderNumber) %>">View</a>
                             </td>
                         </tr>
-
-                        <!-- ORDER ROW 2: In Transit status -->
-                        <tr>
-                            <td class="cell-primary">ORD-8840</td>
-                            <td>
-                                <div class="cell-primary">S.K. Bullion Corp.</div>
-                                <div class="cell-secondary">Mumbai &bull; 999 Fine Bars</div>
-                            </td>
-                            <td class="cell-amount" style="text-align: right;">&#8377;1,24,000</td>
-                            <td style="text-align: center;">
-                                <span class="badge badge-info">In Transit</span>
-                            </td>
-                            <td style="text-align: right;">
-                                <a href="Orders.aspx?id=ORD-8840" class="cell-link" title="View details for ORD-8840">View</a>
-                            </td>
-                        </tr>
-
-                        <!-- ORDER ROW 3: In Transit status -->
-                        <tr>
-                            <td class="cell-primary">ORD-8839</td>
-                            <td>
-                                <div class="cell-primary">Anand Jewellers</div>
-                                <div class="cell-secondary">Surat &bull; Sterling Chains</div>
-                            </td>
-                            <td class="cell-amount" style="text-align: right;">&#8377;87,500</td>
-                            <td style="text-align: center;">
-                                <span class="badge badge-info">In Transit</span>
-                            </td>
-                            <td style="text-align: right;">
-                                <a href="Orders.aspx?id=ORD-8839" class="cell-link" title="View details for ORD-8839">View</a>
-                            </td>
-                        </tr>
-
-                        <!-- ORDER ROW 4: Pending status -->
-                        <tr>
-                            <td class="cell-primary">ORD-8838</td>
-                            <td>
-                                <div class="cell-primary">Nakoda Silver</div>
-                                <div class="cell-secondary">Rajkot &bull; Silver Utensils</div>
-                            </td>
-                            <td class="cell-amount" style="text-align: right;">&#8377;56,400</td>
-                            <td style="text-align: center;">
-                                <span class="badge badge-warning">Pending</span>
-                            </td>
-                            <td style="text-align: right;">
-                                <a href="Orders.aspx?id=ORD-8838" class="cell-link" title="View details for ORD-8838">View</a>
-                            </td>
-                        </tr>
-
-                        <!-- ORDER ROW 5: Delivered status -->
-                        <tr>
-                            <td class="cell-primary">ORD-8837</td>
-                            <td>
-                                <div class="cell-primary">Heritage Silverware</div>
-                                <div class="cell-secondary">Jaipur &bull; Tea Service &amp; Bowls</div>
-                            </td>
-                            <td class="cell-amount" style="text-align: right;">&#8377;22,100</td>
-                            <td style="text-align: center;">
-                                <span class="badge badge-success">Delivered</span>
-                            </td>
-                            <td style="text-align: right;">
-                                <a href="Orders.aspx?id=ORD-8837" class="cell-link" title="View details for ORD-8837">View</a>
-                            </td>
-                        </tr>
+                        <% } %>
                     </tbody>
                 </table>
             </div>
@@ -304,12 +242,12 @@
                             </div>
                         </a>
 
-                        <!-- ACTION 3: Log Delivery -->
-                        <a href="Deliveries.aspx" class="quick-action-link" title="Track or dispatch courier and vault delivery">
+                        <!-- ACTION 3: Manage Orders & Logistics -->
+                        <a href="Orders.aspx?status=Pending" class="quick-action-link" title="Track or dispatch courier and vault delivery">
                             <div class="quick-action-btn">
                                 <div class="qa-icon" aria-hidden="true">&#128666;</div>
                                 <div>
-                                    <div class="qa-title">Log Delivery</div>
+                                    <div class="qa-title">Manage Orders</div>
                                     <div class="qa-sub">Dispatch &amp; tracking</div>
                                 </div>
                             </div>
@@ -336,7 +274,7 @@
             <div class="mcx-ticker" role="region" aria-label="MCX Silver Market Ticker">
                 <div>
                     <div class="mcx-label">MCX Silver Spot (1 kg)</div>
-                    <div class="mcx-price">&#8377;88,420<span style="font-size: 13px; font-weight: 500; color: #94a3b8; margin-left: 2px;">/kg</span></div>
+                    <div class="mcx-price">&#8377;<%= SilverRate != null ? SilverCoreRepository.FormatInr(SilverRate.CurrentRate) : "88,420" %><span style="font-size: 13px; font-weight: 500; color: #94a3b8; margin-left: 2px;">/kg</span></div>
                 </div>
                 <div class="mcx-right">
                     <!-- Live pulsing tag -->
@@ -344,7 +282,7 @@
                         <span class="live-dot" aria-hidden="true"></span>LIVE
                     </div>
                     <!-- Absolute and percentage price movement vs previous close -->
-                    <div class="mcx-change">+&#8377;1,240 (+1.4%)</div>
+                    <div class="mcx-change">+&#8377;<%= SilverRate != null ? SilverCoreRepository.FormatInr(Math.Abs(SilverRate.ChangeAmount)) : "1,220" %> (+<%= SilverRate != null ? SilverRate.ChangePercentage.ToString("0.0") : "1.4" %>%)</div>
                 </div>
             </div><!-- End MCX Ticker -->
 

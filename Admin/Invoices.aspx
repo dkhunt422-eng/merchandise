@@ -1,79 +1,55 @@
-﻿<%@ Page Title="Invoices | SilverCore" Language="C#" MasterPageFile="~/Admin/AdminMaster.Master" AutoEventWireup="true" CodeBehind="Invoices.aspx.cs" Inherits="merchandise.Admin.Invoices" %>
+<%@ Page Title="Invoices | SilverCore" Language="C#" MasterPageFile="~/Admin/AdminMaster.Master" AutoEventWireup="true" CodeBehind="Invoices.aspx.cs" Inherits="merchandise.Admin.Invoices" %>
+<%@ Import Namespace="merchandise.Data" %>
 
 <%-- 
     ========================================================================
     SILVERCORE MERCHANT ADMINISTRATION PLATFORM - INVOICES & BILLING
     ========================================================================
     File: Admin/Invoices.aspx
-    Purpose: Provides the enterprise billing and invoicing dashboard for administrators.
-             Allows merchants to track receivables, filter by payment status and date range,
-             export digital tax invoices, and generate new GST-compliant multi-item bullion invoices.
-    Architecture:
-      - Inherits from AdminMaster.Master for standard sidebar navigation and chrome.
-      - Uses Bootstrap 5 modal for the interactive "+ New Invoice" creation dialog.
-      - Interacts with Scripts/silvercore.js for dynamic line item addition and automatic GST calculation.
+    Purpose: Enterprise billing and GST tax invoice ledger backed by SilverCoreDB.
+    VALIDATION STRATEGY:
+      - 100% ASP.NET Server-Side Validation Controls ONLY (RequiredFieldValidator,
+        CustomValidator, ValidationSummary, asp:Button with ValidationGroup).
+      - Zero HTML5 'required' attributes.
     ========================================================================
 --%>
 
 <asp:Content ID="HeadContentArea" ContentPlaceHolderID="HeadContent" runat="server">
-    <%-- Page-specific meta tags and styling adjustments if required --%>
     <style>
-        /* Ensures action button alignment within the table toolbar */
-        .toolbar-actions {
-            display: flex;
-            align-items: center;
-            gap: 10px;
-        }
-        /* Custom date picker alignment for financial queries */
-        .date-filter-group {
-            display: flex;
-            align-items: center;
-            gap: 8px;
-        }
+        .toolbar-actions { display: flex; align-items: center; gap: 10px; }
+        .date-filter-group { display: flex; align-items: center; gap: 8px; }
+        .field-validator { display: block; font-size: 11.5px; color: #dc3545; margin-top: 4px; font-weight: 500; }
+        .validation-summary-errors { background: #fff3cd; border: 1px solid #ffc107; border-radius: 6px; padding: 10px 14px; margin-bottom: 14px; font-size: 12.5px; color: #856404; }
+        .validation-summary-errors ul { margin: 0; padding-left: 16px; }
     </style>
 </asp:Content>
 
 <asp:Content ID="MainContentArea" ContentPlaceHolderID="MainContent" runat="server">
-    
-    <%-- ==================================================================== --%>
-    <%-- SECTION 1: STATS KPI CARDS                                           --%>
-    <%-- Description: 3-column summary cards displaying aggregated receivables --%>
-    <%--              split across Paid, Pending, and Overdue financial buckets --%>
-    <%-- ==================================================================== --%>
-    <!-- STATS CARDS: Shows summary KPIs for total collected, pending, and delinquent receivables -->
+
+    <!-- SECTION 1: STATS KPI CARDS -->
     <div class="stats-row stats-row-3">
-        <!-- Stat Card 1: Total Paid (Success / Green Accent) -->
         <div class="stat-card green">
             <div class="stat-label">Total Paid</div>
-            <div class="stat-value green">&#8377;1,45,360</div>
-            <div class="stat-sub">3 invoices settled</div>
+            <div class="stat-value green">&#8377;<%= SilverCoreRepository.FormatInr(TotalPaidAmount) %></div>
+            <div class="stat-sub"><%= PaidCount %> invoice<%= PaidCount == 1 ? "" : "s" %> settled</div>
         </div>
 
-        <!-- Stat Card 2: Pending Receivables (Warning / Orange Accent) -->
         <div class="stat-card orange">
             <div class="stat-label">Pending</div>
-            <div class="stat-value orange">&#8377;24,216</div>
-            <div class="stat-sub">1 invoice awaiting settlement</div>
+            <div class="stat-value orange">&#8377;<%= SilverCoreRepository.FormatInr(TotalPendingAmount) %></div>
+            <div class="stat-sub"><%= PendingCount %> invoice<%= PendingCount == 1 ? "" : "s" %> awaiting settlement</div>
         </div>
 
-        <!-- Stat Card 3: Overdue Accounts (Danger / Red Accent) -->
         <div class="stat-card red">
             <div class="stat-label">Overdue</div>
-            <div class="stat-value red">&#8377;59,756</div>
-            <div class="stat-sub">1 invoice overdue (>15 days)</div>
+            <div class="stat-value red">&#8377;<%= SilverCoreRepository.FormatInr(TotalOverdueAmount) %></div>
+            <div class="stat-sub"><%= OverdueCount %> invoice<%= OverdueCount == 1 ? "" : "s" %> overdue (&gt;15 days)</div>
         </div>
     </div>
 
-    <%-- ==================================================================== --%>
-    <%-- SECTION 2: TABLE CONTAINER & CONTROLS                                --%>
-    <%-- Description: Table wrapper with interactive search bar, status filter,--%>
-    <%--              date-range inputs, and "+ New Invoice" modal launcher.  --%>
-    <%-- ==================================================================== --%>
+    <!-- SECTION 2: TABLE CONTAINER & CONTROLS -->
     <div class="data-table-wrap">
-        
-        <!-- TOOLBAR: Live search input, status dropdown filter, and new invoice button -->
         <div class="table-toolbar">
-            <!-- Left: Search Box (bound to silvercore.js filterTable for instant DOM filtering) -->
             <div class="search-input-wrap" style="width: 340px;">
                 <svg class="search-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                     <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
@@ -81,9 +57,7 @@
                 <input type="text" id="inv-invoice-search" placeholder="Search by invoice ID, client, or items..." />
             </div>
 
-            <!-- Right: Filter controls and modal launcher trigger -->
             <div class="toolbar-actions">
-                <!-- Status Filter Dropdown: allows filtering by Paid, Pending, or Overdue -->
                 <select id="invoice-status-filter" class="form-control" style="width: 150px; font-size: 13px;" onchange="filterInvoicesByStatus()">
                     <option value="all">All Statuses</option>
                     <option value="Paid">Paid</option>
@@ -91,7 +65,6 @@
                     <option value="Overdue">Overdue</option>
                 </select>
 
-                <!-- "+ New Invoice" Button: Launches the Bootstrap 5 creation modal dialog -->
                 <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#createInvoiceModal">
                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
                         <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
@@ -101,24 +74,18 @@
             </div>
         </div>
 
-        <!-- DATE FILTER ROW: Enables range-based financial period auditing -->
         <div class="date-filter-row">
             <span class="filter-label">Financial Date Range:</span>
             <div class="date-filter-group">
-                <input type="date" class="date-input" id="date-from" value="2026-07-01" />
+                <input type="date" class="date-input" id="date-from" value="2026-01-01" />
                 <span class="filter-label">To</span>
-                <input type="date" class="date-input" id="date-to" value="2026-08-31" />
+                <input type="date" class="date-input" id="date-to" value="2026-12-31" />
             </div>
             <button type="button" class="btn btn-secondary btn-sm" onclick="applyDateFilter()">Filter Dates</button>
-            <button type="button" class="btn btn-icon btn-sm" onclick="resetFilters()" title="Reset search & date filters">Reset</button>
+            <button type="button" class="btn btn-icon btn-sm" onclick="resetFilters()" title="Reset search &amp; date filters">Reset</button>
         </div>
 
-        <%-- ==================================================================== --%>
-        <%-- SECTION 3: INVOICES DATA TABLE                                       --%>
-        <%-- Description: 7-column tabular ledger showing invoice ID, client,     --%>
-        <%--              line-item summaries, transaction dates, amount, and pdf --%>
-        <%-- ==================================================================== --%>
-        <!-- DATA TABLE: Tabular ledger displaying invoices with real-time DOM search hooks -->
+        <!-- SECTION 3: INVOICES DATA TABLE -->
         <table class="data-table" id="invoices-table">
             <thead>
                 <tr>
@@ -128,134 +95,50 @@
                     <th style="width: 110px;">DATE</th>
                     <th style="width: 120px; text-align: right;">AMOUNT</th>
                     <th style="width: 110px; text-align: center;">STATUS</th>
-                    <th style="width: 130px; text-align: center;">DOWNLOAD</th>
+                    <th style="width: 190px; text-align: center;">ACTIONS</th>
                 </tr>
             </thead>
             <tbody>
-                <!-- ROW 1: INV-1001 (Priya Ornaments - Paid) -->
-                <tr data-status="Paid">
-                    <td><span class="cell-link" onclick="openInvoicePreview('INV-1001')">INV-1001</span></td>
+                <% foreach (var inv in InvoiceList) { %>
+                <tr data-status="<%= Server.HtmlEncode(inv.Status) %>">
+                    <td><span class="cell-link" onclick="openInvoicePreview('<%= Server.HtmlEncode(inv.InvoiceNumber) %>')"><%= Server.HtmlEncode(inv.InvoiceNumber) %></span></td>
                     <td>
-                        <div class="cell-primary">Priya Ornaments</div>
-                        <div class="cell-secondary">Client #C-102X &middot; Mumbai</div>
+                        <div class="cell-primary"><%= Server.HtmlEncode(inv.CustomerName) %></div>
+                        <div class="cell-secondary">Client #<%= Server.HtmlEncode(inv.CustomerCode) %> &middot; <%= Server.HtmlEncode(inv.CustomerCity) %></div>
                     </td>
-                    <td>925 Sterling Chain &times;10, Filigree Pendant &times;20</td>
-                    <td>2026-07-28</td>
-                    <td style="text-align: right;"><span class="cell-amount green">&#8377;2,720</span></td>
-                    <td style="text-align: center;"><span class="badge badge-success">Paid</span></td>
-                    <td style="text-align: center;">
-                        <button type="button" class="btn-download" onclick="downloadInvoicePdf('INV-1001', 'Priya Ornaments')">
+                    <td><%= Server.HtmlEncode(inv.ItemsDescription) %></td>
+                    <td><%= inv.InvoiceDate.ToString("yyyy-MM-dd") %></td>
+                    <td style="text-align: right;"><span class="cell-amount <%= inv.Status == "Paid" ? "green" : (inv.Status == "Overdue" ? "red" : "orange") %>">&#8377;<%= SilverCoreRepository.FormatInr(inv.TotalAmount) %></span></td>
+                    <td style="text-align: center;"><span class="badge <%= inv.BadgeClass %>"><%= Server.HtmlEncode(inv.Status) %></span></td>
+                    <td style="text-align: center; white-space: nowrap;">
+                        <button type="button" class="btn-download" onclick="openInvoicePreview('<%= Server.HtmlEncode(inv.InvoiceNumber) %>')">
                             <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>
+                                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/>
                             </svg>
-                            Download
+                            View / PDF
                         </button>
+                        <% if (inv.Status != "Paid") { %>
+                        <button type="button" class="btn btn-primary btn-sm" style="margin-left: 4px; padding: 4px 8px; font-size: 11.5px;" onclick="quickMarkInvoicePaid('<%= Server.HtmlEncode(inv.InvoiceNumber) %>')">
+                            Mark Paid
+                        </button>
+                        <% } %>
                     </td>
                 </tr>
-
-                <!-- ROW 2: INV-1002 (S.K. Bullion Corp. - Paid) -->
-                <tr data-status="Paid">
-                    <td><span class="cell-link" onclick="openInvoicePreview('INV-1002')">INV-1002</span></td>
-                    <td>
-                        <div class="cell-primary">S.K. Bullion Corp.</div>
-                        <div class="cell-secondary">Client #C-104B &middot; Delhi</div>
-                    </td>
-                    <td>999 Fine Silver Bar 1kg &times;40</td>
-                    <td>2026-07-22</td>
-                    <td style="text-align: right;"><span class="cell-amount green">&#8377;1,27,744</span></td>
-                    <td style="text-align: center;"><span class="badge badge-success">Paid</span></td>
-                    <td style="text-align: center;">
-                        <button type="button" class="btn-download" onclick="downloadInvoicePdf('INV-1002', 'S.K. Bullion Corp.')">
-                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>
-                            </svg>
-                            Download
-                        </button>
-                    </td>
-                </tr>
-
-                <!-- ROW 3: INV-1003 (Anand Jewellers - Pending) -->
-                <tr data-status="Pending">
-                    <td><span class="cell-link" onclick="openInvoicePreview('INV-1003')">INV-1003</span></td>
-                    <td>
-                        <div class="cell-primary">Anand Jewellers</div>
-                        <div class="cell-secondary">Client #C-108A &middot; Ahmedabad</div>
-                    </td>
-                    <td>925 Sterling Bracelet Set &times;12</td>
-                    <td>2026-08-01</td>
-                    <td style="text-align: right;"><span class="cell-amount orange">&#8377;24,216</span></td>
-                    <td style="text-align: center;"><span class="badge badge-warning">Pending</span></td>
-                    <td style="text-align: center;">
-                        <button type="button" class="btn-download" onclick="downloadInvoicePdf('INV-1003', 'Anand Jewellers')">
-                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>
-                            </svg>
-                            Download
-                        </button>
-                    </td>
-                </tr>
-
-                <!-- ROW 4: INV-1004 (Nakoda Silver - Overdue) -->
-                <tr data-status="Overdue">
-                    <td><span class="cell-link" onclick="openInvoicePreview('INV-1004')">INV-1004</span></td>
-                    <td>
-                        <div class="cell-primary">Nakoda Silver</div>
-                        <div class="cell-secondary">Client #C-112Z &middot; Surat</div>
-                    </td>
-                    <td>Fine Silver Granules 5kg</td>
-                    <td>2026-07-10</td>
-                    <td style="text-align: right;"><span class="cell-amount red">&#8377;59,756</span></td>
-                    <td style="text-align: center;"><span class="badge badge-danger">Overdue</span></td>
-                    <td style="text-align: center;">
-                        <button type="button" class="btn-download" onclick="downloadInvoicePdf('INV-1004', 'Nakoda Silver')">
-                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>
-                            </svg>
-                            Download
-                        </button>
-                    </td>
-                </tr>
-
-                <!-- ROW 5: INV-1005 (Heritage Silverware - Paid) -->
-                <tr data-status="Paid">
-                    <td><span class="cell-link" onclick="openInvoicePreview('INV-1005')">INV-1005</span></td>
-                    <td>
-                        <div class="cell-primary">Heritage Silverware</div>
-                        <div class="cell-secondary">Client #C-119F &middot; Jaipur</div>
-                    </td>
-                    <td>Dinner Spoon Set &times;6, Tea Service &times;2</td>
-                    <td>2026-07-30</td>
-                    <td style="text-align: right;"><span class="cell-amount green">&#8377;14,896</span></td>
-                    <td style="text-align: center;"><span class="badge badge-success">Paid</span></td>
-                    <td style="text-align: center;">
-                        <button type="button" class="btn-download" onclick="downloadInvoicePdf('INV-1005', 'Heritage Silverware')">
-                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>
-                            </svg>
-                            Download
-                        </button>
-                    </td>
-                </tr>
+                <% } %>
             </tbody>
         </table>
 
-        <!-- TABLE FOOTER: Record count summary and audit confirmation -->
-        <div class="table-footer">
-            Showing 5 of 5 invoices &middot; Financial Year 2026-27 &middot; GST Registered Tax Invoices
+        <div class="table-footer" id="invoices-table-footer">
+            Showing <%= InvoiceList.Count %> of <%= InvoiceList.Count %> invoices &middot; Financial Year 2026-27 &middot; GST Registered Tax Invoices
         </div>
     </div>
 
-    <%-- ==================================================================== --%>
-    <%-- SECTION 4: CREATE INVOICE MODAL                                      --%>
-    <%-- Description: Bootstrap 5 modal enabling dynamic multi-line item       --%>
-    <%--              invoice creation with real-time 3% GST calculation.     --%>
-    <%-- ==================================================================== --%>
-    <!-- MODAL: Create New Tax Invoice Dialog -->
+    <!-- ==================================================================== -->
+    <!-- SECTION 4: CREATE INVOICE MODAL (100% Pure .NET Validation)          -->
+    <!-- ==================================================================== -->
     <div class="modal fade" id="createInvoiceModal" tabindex="-1" aria-labelledby="createInvoiceModalLabel" aria-hidden="true">
         <div class="modal-dialog modal-lg modal-dialog-centered">
             <div class="modal-content">
-                
-                <!-- MODAL HEADER: Title and Dismiss Button -->
                 <div class="modal-header">
                     <div>
                         <h5 class="modal-title" id="createInvoiceModalLabel">Create New Tax Invoice</h5>
@@ -264,28 +147,30 @@
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
 
-                <!-- MODAL BODY: Interactive form fields for client, items, date, notes, and workshop specs -->
                 <div class="modal-body">
-                    
-                    <!-- FORM FIELD 1: Client Selection Dropdown -->
+                    <asp:HiddenField ID="hfInvoiceLinesJson" runat="server" ClientIDMode="Static" />
+
+                    <asp:ValidationSummary ID="vsCreateInv" runat="server"
+                        ValidationGroup="CreateInvGroup"
+                        ShowSummary="true" ShowMessageBox="false"
+                        DisplayMode="BulletList"
+                        HeaderText="Please fix the following errors:"
+                        CssClass="validation-summary-errors" />
+
                     <div class="form-group">
-                        <label class="form-label" for="inv-client-select">Client / Debtor Account *</label>
-                        <select class="form-control" id="inv-client-select" required>
-                            <option value="">Select client...</option>
-                            <option value="Priya Ornaments">Priya Ornaments (Mumbai) &mdash; C-102X</option>
-                            <option value="S.K. Bullion Corp.">S.K. Bullion Corp. (Delhi) &mdash; C-104B</option>
-                            <option value="Anand Jewellers">Anand Jewellers (Ahmedabad) &mdash; C-108A</option>
-                            <option value="Nakoda Silver">Nakoda Silver (Surat) &mdash; C-112Z</option>
-                            <option value="Heritage Silverware">Heritage Silverware (Jaipur) &mdash; C-119F</option>
-                        </select>
+                        <label class="form-label" for="ddlInvClient">Client / Debtor Account *</label>
+                        <asp:DropDownList ID="ddlInvClient" runat="server" ClientIDMode="Static" CssClass="form-control" />
+                        <asp:RequiredFieldValidator ID="rfvInvClient" runat="server"
+                            ControlToValidate="ddlInvClient" InitialValue=""
+                            ValidationGroup="CreateInvGroup"
+                            ErrorMessage="Please select a Client / Debtor account."
+                            Text="&#9888; Client account is required."
+                            CssClass="field-validator" Display="Dynamic" />
                     </div>
 
-                    <!-- FORM FIELD 2: Line Items Section (supports dynamic rows via silvercore.js) -->
                     <div class="form-group">
                         <label class="form-label">Items &amp; Description *</label>
                         <div class="invoice-line-items">
-                            
-                            <!-- Header labels for line item columns -->
                             <div class="line-item-row" style="margin-bottom: 4px;">
                                 <span class="col-label">Item / Purity Specification</span>
                                 <span class="col-label" style="text-align: center;">Qty</span>
@@ -293,46 +178,38 @@
                                 <span></span>
                             </div>
 
-                            <!-- Line Items Container: dynamically appended rows will be placed here -->
                             <div id="line-items-container">
-                                <!-- First default line item row (id="line-1") -->
                                 <div class="line-item-row" id="line-1">
-                                    <!-- Select item dropdown: values match inventory unit rates in INR -->
                                     <select class="form-control line-item-select" onchange="calcInvoiceLine(1)">
                                         <option value="">Select item...</option>
-                                        <option value="308">999 Fine Silver Bar 1kg &mdash; 999 Fine (&#8377;308)</option>
-                                        <option value="154">999 Fine Silver Bar 500g &mdash; 999 Fine (&#8377;154)</option>
-                                        <option value="132">925 Sterling Chain &ndash; 18" &mdash; 925 Sterling (&#8377;132)</option>
-                                        <option value="196">925 Sterling Bracelet Set &mdash; 925 Sterling (&#8377;196)</option>
-                                        <option value="320">Dinner Spoon Set (6pc) &mdash; 800 Silver (&#8377;320)</option>
-                                        <option value="39">1oz Silver Eagle Coin &mdash; 999 Fine (&#8377;39)</option>
-                                        <option value="1156">Fine Silver Granules &mdash; 999.9 Fine (&#8377;1,156)</option>
-                                        <option value="70">Filigree Pendant &mdash; 925 Sterling (&#8377;70)</option>
-                                        <option value="39">999 Fine Silver Round 1oz &mdash; 999 Fine (&#8377;39)</option>
+                                        <% foreach (var item in CatalogItems) { %>
+                                        <option value="<%= item.PricePerUnit %>" data-id="<%= item.ItemId %>" data-name="<%= Server.HtmlEncode(item.ItemName) %>"><%= Server.HtmlEncode(item.ItemName) %> &mdash; <%= Server.HtmlEncode(item.Purity) %> (&#8377;<%= SilverCoreRepository.FormatInr(item.PricePerUnit) %>)</option>
+                                        <% } %>
                                     </select>
-                                    
-                                    <!-- Line item quantity input -->
                                     <input type="number" class="form-control line-item-qty" id="qty-1" min="1" value="1" onchange="calcInvoiceLine(1)" />
-                                    
-                                    <!-- Read-only computed subtotal for line 1 -->
                                     <input type="text" class="form-control" id="sub-1" placeholder="&#8377;0" readonly style="text-align: right;" />
-                                    
-                                    <!-- Remove button: hidden on first row to guarantee at least 1 item -->
                                     <button type="button" class="remove-line-btn" style="visibility:hidden;" title="Cannot remove primary line">&times;</button>
                                 </div>
                             </div>
 
-                            <!-- Dynamic line item append button: triggers silvercore.js initInvoiceModal event -->
-                            <button type="button" class="add-line-btn" id="add-line-btn" onclick="return false;">
+                            <button type="button" class="add-line-btn" id="add-line-btn">
                                 <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
                                     <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
                                 </svg>
                                 + Add Line Item
                             </button>
                         </div>
+
+                        <%-- Pure .NET CustomValidator validating that at least one line item was selected --%>
+                        <asp:CustomValidator ID="cvInvLines" runat="server"
+                            ValidationGroup="CreateInvGroup"
+                            ClientValidationFunction="validateInvoiceLinesClient"
+                            OnServerValidate="ValidateInvoiceLines"
+                            ErrorMessage="Please select at least one line item with quantity &gt; 0."
+                            Text="&#9888; Please select at least one line item."
+                            CssClass="field-validator" Display="Dynamic" />
                     </div>
 
-                    <!-- FORM FIELD 3: Totals Computation Box (Subtotal, GST 3%, and Total) -->
                     <div class="invoice-totals">
                         <div class="totals-row">
                             <span>Subtotal:</span>
@@ -348,64 +225,128 @@
                         </div>
                     </div>
 
-                    <!-- FORM FIELD 4: Date Picker & Payment Term Grid -->
                     <div class="form-row form-row-2 mt-16">
                         <div class="form-group">
-                            <label class="form-label" for="inv-date-picker">Invoice Date *</label>
-                            <input type="date" class="form-control" id="inv-date-picker" value="2026-08-01" required />
+                            <label class="form-label" for="txtInvDate">Invoice Date *</label>
+                            <asp:TextBox ID="txtInvDate" runat="server" ClientIDMode="Static" TextMode="Date" CssClass="form-control" />
+                            <asp:RequiredFieldValidator ID="rfvInvDate" runat="server"
+                                ControlToValidate="txtInvDate"
+                                ValidationGroup="CreateInvGroup"
+                                ErrorMessage="Invoice Date is required."
+                                Text="&#9888; Invoice Date is required."
+                                CssClass="field-validator" Display="Dynamic" />
                         </div>
                         <div class="form-group">
-                            <label class="form-label" for="inv-terms-select">Payment Terms</label>
-                            <select class="form-control" id="inv-terms-select">
-                                <option value="immediate">Immediate / RTGS Settlement</option>
-                                <option value="net15">Net 15 Days</option>
-                                <option value="net30" selected>Net 30 Days</option>
-                                <option value="advance">100% Advance Payment</option>
-                            </select>
+                            <label class="form-label" for="ddlInvTerms">Payment Terms</label>
+                            <asp:DropDownList ID="ddlInvTerms" runat="server" ClientIDMode="Static" CssClass="form-control">
+                                <asp:ListItem Value="Immediate">Immediate / RTGS Settlement</asp:ListItem>
+                                <asp:ListItem Value="Net 15">Net 15 Days</asp:ListItem>
+                                <asp:ListItem Value="Net 30" Selected="True">Net 30 Days</asp:ListItem>
+                                <asp:ListItem Value="Advance">100% Advance Payment</asp:ListItem>
+                            </asp:DropDownList>
                         </div>
                     </div>
 
-                    <!-- FORM FIELD 5: Optional Notes & Remarks Textarea -->
                     <div class="form-group">
-                        <label class="form-label" for="inv-notes-textarea">Notes &amp; Internal Instructions (Optional)</label>
-                        <textarea class="form-control" id="inv-notes-textarea" rows="2" placeholder="e.g., Transit vault insurance covered under SilverCore Logistics Policy #VLT-881..."></textarea>
+                        <label class="form-label" for="txtInvNotes">Notes &amp; Internal Instructions (Optional)</label>
+                        <asp:TextBox ID="txtInvNotes" runat="server" ClientIDMode="Static" TextMode="MultiLine" Rows="2" CssClass="form-control" placeholder="e.g., Transit vault insurance covered under SilverCore Logistics Policy #VLT-881..." />
                     </div>
 
-                    <!-- FORM FIELD 6: Workshop Details Section -->
-                    <!-- WORKSHOP DETAILS: Captures assay certification, artisan team, and dispatch security vault -->
                     <div class="workshop-section">
                         <div class="workshop-label">Workshop &amp; Fulfillment Dispatch Specifications</div>
                         <div class="form-row form-row-3">
                             <div class="form-group">
-                                <label class="form-label">Assay / Hallmarking Center</label>
-                                <input type="text" class="form-control" id="inv-assay-center" value="BIS Center Unit 4, SEEPZ" />
+                                <label class="form-label" for="txtInvAssayCenter">Assay / Hallmarking Center</label>
+                                <asp:TextBox ID="txtInvAssayCenter" runat="server" ClientIDMode="Static" CssClass="form-control" Text="BIS Center Unit 4, SEEPZ" />
                             </div>
                             <div class="form-group">
-                                <label class="form-label">Artisan Reference</label>
-                                <input type="text" class="form-control" id="inv-artisan-ref" value="Master Silversmith Unit B" />
+                                <label class="form-label" for="txtInvArtisanRef">Artisan Reference</label>
+                                <asp:TextBox ID="txtInvArtisanRef" runat="server" ClientIDMode="Static" CssClass="form-control" Text="Master Silversmith Unit B" />
                             </div>
                             <div class="form-group">
-                                <label class="form-label">Dispatch Vault</label>
-                                <input type="text" class="form-control" id="inv-dispatch-vault" value="Vault #2 (Bullion Lock)" />
+                                <label class="form-label" for="txtInvDispatchVault">Dispatch Vault</label>
+                                <asp:TextBox ID="txtInvDispatchVault" runat="server" ClientIDMode="Static" CssClass="form-control" Text="Vault #2 (Bullion Lock)" />
                             </div>
                         </div>
                     </div>
-
                 </div>
 
-                <!-- MODAL FOOTER: Cancel and Submission action triggers -->
                 <div class="modal-footer">
                     <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
-                    <button type="button" class="btn btn-primary" id="btn-save-invoice" onclick="handleCreateInvoiceSubmit()">
-                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                            <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/>
-                            <polyline points="17 21 17 13 7 13 7 21"/>
-                            <polyline points="7 3 7 8 15 8"/>
-                        </svg>
-                        Create Invoice
-                    </button>
+                    <asp:Button ID="btnCreateInvoice" runat="server"
+                        Text="Create Invoice"
+                        CssClass="btn btn-primary"
+                        ValidationGroup="CreateInvGroup"
+                        CausesValidation="true"
+                        OnClick="btnCreateInvoice_Click" />
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================================================================== -->
+    <!-- SECTION 5: DIGITAL TAX INVOICE PREVIEW & PRINT MODAL                 -->
+    <!-- ==================================================================== -->
+    <div class="modal fade" id="invoicePreviewModal" tabindex="-1" aria-labelledby="invoicePreviewModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-lg modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <div>
+                        <h5 class="modal-title" id="invoicePreviewModalLabel">
+                            Tax Invoice &mdash; <span id="prev-inv-num">INV-1001</span>
+                            <span id="prev-inv-badge" class="badge badge-success" style="margin-left: 8px;">Paid</span>
+                        </h5>
+                        <div class="cell-secondary">SilverCore Technologies Pvt. Ltd. &bull; GSTIN: 27AABCS1429B1Z5</div>
+                    </div>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
 
+                <div class="modal-body">
+                    <asp:HiddenField ID="hfPreviewInvoiceNumber" runat="server" ClientIDMode="Static" />
+
+                    <div class="customer-meta-grid" style="grid-template-columns: repeat(4, 1fr); margin-bottom: 18px;">
+                        <div class="meta-item"><label>CLIENT ENTITY</label><span id="prev-client">-</span></div>
+                        <div class="meta-item"><label>CLIENT CODE / CITY</label><span id="prev-client-meta">-</span></div>
+                        <div class="meta-item"><label>INVOICE DATE</label><span id="prev-date">-</span></div>
+                        <div class="meta-item"><label>DUE DATE / TERMS</label><span id="prev-due">-</span></div>
+                    </div>
+
+                    <div class="data-table-wrap" style="border: 1px solid var(--border); margin-bottom: 16px;">
+                        <table class="data-table" style="font-size: 13px;">
+                            <thead>
+                                <tr>
+                                    <th>ITEM / SPECIFICATION</th>
+                                    <th style="text-align: right;">QTY</th>
+                                    <th style="text-align: right;">UNIT RATE</th>
+                                    <th style="text-align: right;">LINE TOTAL</th>
+                                </tr>
+                            </thead>
+                            <tbody id="prev-items-tbody"></tbody>
+                        </table>
+                    </div>
+
+                    <div class="invoice-totals">
+                        <div class="totals-row"><span>Taxable Subtotal:</span><strong id="prev-subtotal">&#8377;0</strong></div>
+                        <div class="totals-row"><span>Bullion GST (3%):</span><strong id="prev-gst">&#8377;0</strong></div>
+                        <div class="totals-row total"><span>Grand Total:</span><span id="prev-total">&#8377;0</span></div>
+                    </div>
+
+                    <div class="workshop-section" style="margin-top: 14px;">
+                        <div class="workshop-label">Hallmarking &amp; Vault Dispatch Record</div>
+                        <div style="font-size: 12.5px; color: var(--text-secondary);" id="prev-workshop-info"></div>
+                        <div style="font-size: 12px; color: var(--text-muted); margin-top: 4px;" id="prev-notes"></div>
+                    </div>
+                </div>
+
+                <div class="modal-footer" style="justify-content: space-between;">
+                    <div>
+                        <asp:Button ID="btnMarkInvoicePaid" runat="server" Text="Mark as Paid" CssClass="btn btn-primary btn-sm" CausesValidation="false" OnClick="btnMarkInvoicePaid_Click" />
+                    </div>
+                    <div style="display: flex; gap: 8px;">
+                        <button type="button" class="btn btn-secondary" onclick="window.print()">Print / Save PDF</button>
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                    </div>
+                </div>
             </div>
         </div>
     </div>
@@ -413,35 +354,87 @@
 </asp:Content>
 
 <asp:Content ID="ScriptsContentArea" ContentPlaceHolderID="ScriptsContent" runat="server">
-    <%-- ==================================================================== --%>
-    <%-- SECTION 5: CLIENT-SIDE INTERACTIVITY SCRIPTS                         --%>
-    <%-- Description: Handles live status filtering, modal validation, and    --%>
-    <%--              simulated tax invoice generation / PDF downloads.       --%>
-    <%-- ==================================================================== --%>
     <script>
-        /**
-         * filterInvoicesByStatus:
-         * Filters the table rows based on the selected value in the status dropdown (Paid, Pending, Overdue).
-         */
-        function filterInvoicesByStatus() {
-            const dropdown = document.getElementById('invoice-status-filter');
-            const selectedStatus = dropdown.value;
-            const rows = document.querySelectorAll('#invoices-table tbody tr');
+        const INVOICES_DATA = <%= InvoicesJson %>;
 
+        // Provide live catalog options for dynamic "+ Add Line Item" rows in silvercore.js
+        window.INVOICE_CATALOG_OPTIONS = `
+            <option value="">Select item...</option>
+            <% foreach (var item in CatalogItems) { %>
+            <option value="<%= item.PricePerUnit %>" data-id="<%= item.ItemId %>" data-name="<%= Server.HtmlEncode(item.ItemName) %>"><%= Server.HtmlEncode(item.ItemName) %> &mdash; <%= Server.HtmlEncode(item.Purity) %> (&#8377;<%= SilverCoreRepository.FormatInr(item.PricePerUnit) %>)</option>
+            <% } %>
+        `;
+
+        // ASP.NET CustomValidator client-side callback (triggered automatically by WebUIValidation.js)
+        function validateInvoiceLinesClient(source, args) {
+            if (typeof calcInvoiceTotals === 'function') calcInvoiceTotals();
+            const val = document.getElementById('hfInvoiceLinesJson').value;
+            try {
+                const parsed = JSON.parse(val || '[]');
+                args.IsValid = Array.isArray(parsed) && parsed.length > 0;
+            } catch (e) {
+                args.IsValid = false;
+            }
+        }
+
+        function quickMarkInvoicePaid(invoiceNumber) {
+            document.getElementById('hfPreviewInvoiceNumber').value = invoiceNumber;
+            const btn = document.getElementById('<%= btnMarkInvoicePaid.ClientID %>');
+            if (btn) btn.click();
+        }
+
+        function openInvoicePreview(invoiceId) {
+            const d = INVOICES_DATA[invoiceId];
+            if (!d) return;
+
+            document.getElementById('hfPreviewInvoiceNumber').value = d.invoiceNumber;
+            document.getElementById('prev-inv-num').textContent = d.invoiceNumber;
+
+            const badge = document.getElementById('prev-inv-badge');
+            badge.textContent = d.status;
+            badge.className = 'badge ' + (d.status === 'Paid' ? 'badge-success' : (d.status === 'Overdue' ? 'badge-danger' : 'badge-warning'));
+
+            const markPaidBtn = document.getElementById('<%= btnMarkInvoicePaid.ClientID %>');
+            if (markPaidBtn) {
+                markPaidBtn.style.display = (d.status === 'Paid') ? 'none' : 'inline-block';
+            }
+
+            document.getElementById('prev-client').textContent = d.customerName;
+            document.getElementById('prev-client-meta').textContent = d.customerCode + ' \u00B7 ' + d.customerCity;
+            document.getElementById('prev-date').textContent = d.invoiceDate;
+            document.getElementById('prev-due').textContent = d.dueDate + ' (' + d.paymentTerms + ')';
+
+            const tbody = document.getElementById('prev-items-tbody');
+            tbody.innerHTML = '';
+            (d.items || []).forEach(function (itm) {
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td class="cell-primary">${itm.description}</td>
+                    <td style="text-align:right;">${itm.qty}</td>
+                    <td style="text-align:right;">&#8377;${Math.round(itm.unitPrice).toLocaleString('en-IN')}</td>
+                    <td style="text-align:right;font-weight:600;">&#8377;${Math.round(itm.lineTotal).toLocaleString('en-IN')}</td>
+                `;
+                tbody.appendChild(tr);
+            });
+
+            document.getElementById('prev-subtotal').innerHTML = '&#8377;' + Math.round(d.subTotal).toLocaleString('en-IN');
+            document.getElementById('prev-gst').innerHTML = '&#8377;' + Math.round(d.gstAmount).toLocaleString('en-IN');
+            document.getElementById('prev-total').innerHTML = '&#8377;' + Math.round(d.totalAmount).toLocaleString('en-IN');
+            document.getElementById('prev-workshop-info').textContent = `Assay: ${d.assayCenter} | Artisan: ${d.artisanRef} | Vault: ${d.dispatchVault}`;
+            document.getElementById('prev-notes').textContent = d.notes ? ('Notes: ' + d.notes) : '';
+
+            bootstrap.Modal.getOrCreateInstance(document.getElementById('invoicePreviewModal')).show();
+        }
+
+        function filterInvoicesByStatus() {
+            const selectedStatus = document.getElementById('invoice-status-filter').value;
+            const rows = document.querySelectorAll('#invoices-table tbody tr');
             rows.forEach(function (row) {
                 const status = row.getAttribute('data-status');
-                if (selectedStatus === 'all' || status === selectedStatus) {
-                    row.style.display = '';
-                } else {
-                    row.style.display = 'none';
-                }
+                row.style.display = (selectedStatus === 'all' || status === selectedStatus) ? '' : 'none';
             });
         }
 
-        /**
-         * applyDateFilter:
-         * Filters table rows by evaluating whether the row date falls between the date-from and date-to inputs.
-         */
         function applyDateFilter() {
             const fromVal = document.getElementById('date-from').value;
             const toVal = document.getElementById('date-to').value;
@@ -454,70 +447,16 @@
             rows.forEach(function (row) {
                 const dateText = row.cells[3].textContent.trim();
                 const rowDate = new Date(dateText);
-                if (rowDate >= fromDate && rowDate <= toDate) {
-                    row.style.display = '';
-                } else {
-                    row.style.display = 'none';
-                }
+                row.style.display = (rowDate >= fromDate && rowDate <= toDate) ? '' : 'none';
             });
         }
 
-        /**
-         * resetFilters:
-         * Clears all filter inputs and restores table rows to the default fully-visible state.
-         */
         function resetFilters() {
             document.getElementById('inv-invoice-search').value = '';
             document.getElementById('invoice-status-filter').value = 'all';
-            document.getElementById('date-from').value = '2026-07-01';
-            document.getElementById('date-to').value = '2026-08-31';
-
-            const rows = document.querySelectorAll('#invoices-table tbody tr');
-            rows.forEach(r => r.style.display = '');
-        }
-
-        /**
-         * downloadInvoicePdf:
-         * Simulates generating and downloading a GST-compliant tax invoice PDF document.
-         */
-        function downloadInvoicePdf(invoiceId, clientName) {
-            alert('Generating GST Tax Invoice for ' + invoiceId + ' (' + clientName + ')...\nYour PDF download will begin shortly.');
-        }
-
-        /**
-         * openInvoicePreview:
-         * Simulates an interactive drill-down modal or page navigation for a specific invoice number.
-         */
-        function openInvoicePreview(invoiceId) {
-            alert('Opening digital tax invoice view for ' + invoiceId + '.');
-        }
-
-        /**
-         * handleCreateInvoiceSubmit:
-         * Validates the modal form, calculates final totals, and informs the user of successful invoice persistence.
-         */
-        function handleCreateInvoiceSubmit() {
-            const clientSelect = document.getElementById('inv-client-select');
-            if (!clientSelect.value) {
-                alert('Please select a client account before creating the invoice.');
-                clientSelect.focus();
-                return;
-            }
-
-            const total = document.getElementById('inv-total').textContent;
-            if (total === '&#8377;0' || total === '0') {
-                alert('Please select at least one line item with a valid quantity.');
-                return;
-            }
-
-            alert('Tax Invoice successfully created for ' + clientSelect.value + ' with total ' + total + '!\nRecorded in ledger as Pending settlement.');
-            
-            // Close the modal cleanly using Bootstrap 5 API
-            const modalEl = document.getElementById('createInvoiceModal');
-            const modalInstance = bootstrap.Modal.getInstance(modalEl);
-            if (modalInstance) {
-                modalInstance.hide();
-            }
+            document.getElementById('date-from').value = '2026-01-01';
+            document.getElementById('date-to').value = '2026-12-31';
+            document.querySelectorAll('#invoices-table tbody tr').forEach(r => r.style.display = '');
         }
     </script>
 </asp:Content>

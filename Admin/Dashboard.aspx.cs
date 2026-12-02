@@ -1,72 +1,81 @@
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using System.Web.UI;
 using System.Web.UI.WebControls;
+using merchandise.Data;
 
 namespace merchandise.Admin
 {
     /// <summary>
     /// Code-behind class for the SilverCore Executive Overview Dashboard page.
-    /// Inherits from System.Web.UI.Page which provides the core ASP.NET request/response lifecycle.
-    /// 
-    /// Educational Notes for Academic Review:
-    /// ----------------------------------------
-    /// 1. Lifecycle Stage (Page_Load):
-    ///    The Page_Load event fires after all child controls are initialized and view state is restored.
-    ///    It is the canonical location to configure page-level properties, titles, and dynamic data bindings.
-    /// 
-    /// 2. Master Page Interaction:
-    ///    In ASP.NET Web Forms, content pages communicate with their Master Page via:
-    ///    - Master.FindControl("controlId") for loosely coupled control lookups.
-    ///    - Dynamic property assignment to update global chrome such as topbar breadcrumbs and headers.
-    /// 
-    /// 3. IsPostBack Guard:
-    ///    The !IsPostBack condition ensures that one-time initializations (e.g. initial title setup)
-    ///    only execute on the initial HTTP GET request, avoiding redundant processing during AJAX or form postbacks.
+    /// Fetches live metal spot prices, inventory weight, active order counts,
+    /// upcoming supplier deliveries, and recent orders directly from SilverCoreDB.
     /// </summary>
-    public partial class Dashboard : System.Web.UI.Page
+    public partial class Dashboard : Page
     {
-        /// <summary>
-        /// Handles the Page Load lifecycle event.
-        /// Configures page metadata, topbar literals on the Master Page, and initializes view properties.
-        /// </summary>
-        /// <param name="sender">The source of the event (Page instance).</param>
-        /// <param name="e">Event data container.</param>
+        public SpotRateDto SilverRate { get; private set; }
+        public SpotRateDto GoldRate { get; private set; }
+        public SpotRateDto CopperRate { get; private set; }
+
+        public decimal TotalStockKg { get; private set; }
+        public int TotalSkus { get; private set; }
+        public int ActiveOrdersCount { get; private set; }
+        public int PendingOrdersCount { get; private set; }
+        public int UpcomingDeliveriesCount { get; private set; }
+        public string NextDeliveryText { get; private set; }
+
+        public List<OrderDto> RecentOrders { get; private set; } = new List<OrderDto>();
+
         protected void Page_Load(object sender, EventArgs e)
         {
-            // Execute initialization only on the first page visit (HTTP GET), not during form submissions (HTTP POST)
-            if (!IsPostBack)
-            {
-                InitializePageMetadata();
-            }
+            InitializePageMetadata();
+            LoadDashboardData();
         }
 
-        /// <summary>
-        /// Configures the browser document title and updates the master page topbar title and subtitle literals.
-        /// 
-        /// Explanation for Professor:
-        /// By setting `this.Title`, ASP.NET dynamically populates the `<title>` tag inside the HTML `<head runat="server">`
-        /// block defined in AdminMaster.Master. Furthermore, searching for `PageTitleLiteral` and `PageSubtitleLiteral`
-        /// on the Master page allows content pages to customize the persistent top navigation bar without
-        /// tightly coupling the class definitions.
-        /// </summary>
         private void InitializePageMetadata()
         {
-            // 1. Set the browser window / tab title
             this.Title = "Overview Dashboard | SilverCore";
 
-            // 2. Dynamically bind the primary header in the AdminMaster topbar
-            Literal litPageTitle = Master.FindControl("PageTitleLiteral") as Literal;
-            if (litPageTitle != null)
+            string firstName = (Session["UserName"] as string ?? "Rajan Kapoor").Split(' ')[0];
+
+            if (Master.FindControl("PageTitleLiteral") is Literal litPageTitle)
             {
                 litPageTitle.Text = "Overview Dashboard";
             }
 
-            // 3. Dynamically bind the contextual greeting/subtitle in the AdminMaster topbar
-            Literal litPageSubtitle = Master.FindControl("PageSubtitleLiteral") as Literal;
-            if (litPageSubtitle != null)
+            if (Master.FindControl("PageSubtitleLiteral") is Literal litPageSubtitle)
             {
-                litPageSubtitle.Text = "Welcome back, Rajan. Here's your business snapshot for today.";
+                litPageSubtitle.Text = $"Welcome back, {Server.HtmlEncode(firstName)}. Here's your live business snapshot for today.";
             }
+        }
+
+        private void LoadDashboardData()
+        {
+            var rates = SilverCoreRepository.GetSpotRates();
+            SilverRate = rates.FirstOrDefault(r => r.Metal.Equals("SILVER", StringComparison.OrdinalIgnoreCase));
+            GoldRate = rates.FirstOrDefault(r => r.Metal.Equals("GOLD", StringComparison.OrdinalIgnoreCase));
+            CopperRate = rates.FirstOrDefault(r => r.Metal.Equals("COPPER", StringComparison.OrdinalIgnoreCase));
+
+            var inventory = SilverCoreRepository.GetInventoryItems();
+            TotalSkus = inventory.Count;
+            TotalStockKg = Math.Round(inventory.Sum(i => (i.WeightGrams * i.StockQuantity) / 1000m), 1);
+
+            var orders = SilverCoreRepository.GetOrders();
+            RecentOrders = orders.Take(5).ToList();
+            PendingOrdersCount = orders.Count(o => o.FulfillmentStatus == "Pending");
+            ActiveOrdersCount = orders.Count(o => o.FulfillmentStatus == "Pending" || o.FulfillmentStatus == "In Transit");
+
+            var suppliers = SilverCoreRepository.GetSuppliers();
+            var upcoming = suppliers
+                .Where(s => s.Status == "Active" && s.NextDeliveryDate.HasValue)
+                .OrderBy(s => s.NextDeliveryDate.Value)
+                .ToList();
+
+            UpcomingDeliveriesCount = upcoming.Count;
+            NextDeliveryText = upcoming.Count > 0
+                ? $"Next: <strong>{upcoming[0].NextDeliveryDate.Value:MMM dd}</strong> &bull; {Server.HtmlEncode(upcoming[0].SupplierName.Split(' ')[0])}"
+                : "No scheduled inbound deliveries";
         }
     }
 }

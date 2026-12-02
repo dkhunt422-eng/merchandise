@@ -185,23 +185,23 @@ function initInvoiceModal() {
         row.className = 'line-item-row mt-8';
         row.id = 'line-' + lineCount; // unique ID like "line-2", "line-3", etc.
 
-        // Build the HTML for the new row
-        // Each option value is the unit price of the item (used for calculation)
-        row.innerHTML = `
-            <select class="form-control line-item-select" onchange="calcInvoiceLine(${lineCount})">
+        // Build the HTML for the new row using live catalog options if available
+        const optionsHtml = window.INVOICE_CATALOG_OPTIONS || `
                 <option value="">Select item...</option>
-                <option value="308">999 Fine Silver Bar 1kg \u2014 999 Fine</option>
-                <option value="154">999 Fine Silver Bar 500g \u2014 999 Fine</option>
-                <option value="132">925 Sterling Chain \u2013 18" \u2014 925 Sterling</option>
-                <option value="196">925 Sterling Bracelet Set \u2014 925 Sterling</option>
-                <option value="320">Dinner Spoon Set (6pc) \u2014 800 Silver</option>
-                <option value="39">1oz Silver Eagle Coin \u2014 999 Fine</option>
-                <option value="1156">Fine Silver Granules \u2014 999.9 Fine</option>
-                <option value="70">Filigree Pendant \u2014 925 Sterling</option>
-                <option value="39">999 Fine Silver Round 1oz \u2014 999 Fine</option>
-            </select>
+                <option value="308" data-id="1">999 Fine Silver Bar 1kg \u2014 999 Fine</option>
+                <option value="154" data-id="2">999 Fine Silver Bar 500g \u2014 999 Fine</option>
+                <option value="132" data-id="3">925 Sterling Chain \u2013 18" \u2014 925 Sterling</option>
+                <option value="196" data-id="4">925 Sterling Bracelet Set \u2014 925 Sterling</option>
+                <option value="320" data-id="5">Dinner Spoon Set (6pc) \u2014 800 Silver</option>
+                <option value="39" data-id="6">1oz Silver Eagle Coin \u2014 999 Fine</option>
+                <option value="1156" data-id="7">Fine Silver Granules \u2014 999.9 Fine</option>
+                <option value="70" data-id="9">Filigree Pendant \u2014 925 Sterling</option>
+                <option value="39" data-id="10">999 Fine Silver Round 1oz \u2014 999 Fine</option>
+        `;
+        row.innerHTML = `
+            <select class="form-control line-item-select" onchange="calcInvoiceLine(${lineCount})">${optionsHtml}</select>
             <input type="number" class="form-control line-item-qty" id="qty-${lineCount}" min="1" value="1" onchange="calcInvoiceLine(${lineCount})">
-            <input type="text" class="form-control" id="sub-${lineCount}" placeholder="\u20B90" readonly>
+            <input type="text" class="form-control" id="sub-${lineCount}" placeholder="\u20B90" readonly style="text-align: right;">
             <button type="button" class="remove-line-btn" onclick="removeLine(${lineCount})">\u00D7</button>
         `;
         container.appendChild(row); // add the new row to the container
@@ -238,12 +238,24 @@ function calcInvoiceTotals() {
     const selects = document.querySelectorAll('.line-item-select');
     const qtys = document.querySelectorAll('.line-item-qty');
     let subtotal = 0;
+    const serializedLines = [];
 
     // Loop through each line and add its value to subtotal
     selects.forEach(function (sel, i) {
         const price = parseFloat(sel.value) || 0;
         const q = parseInt(qtys[i] ? qtys[i].value : 1) || 1;
-        subtotal += price * q;
+        if (price > 0 && q > 0) {
+            subtotal += price * q;
+            const opt = sel.options[sel.selectedIndex];
+            const itemName = (opt && opt.getAttribute('data-name')) || (opt ? opt.text.split('\u2014')[0].trim() : 'Bullion Item');
+            const itemIdAttr = opt ? opt.getAttribute('data-id') : null;
+            serializedLines.push({
+                ItemId: itemIdAttr ? parseInt(itemIdAttr) : null,
+                Description: `${itemName} x${q}`,
+                Qty: q,
+                UnitPrice: price
+            });
+        }
     });
 
     const gst = Math.round(subtotal * 0.03);  // GST = 3% of subtotal (rounded)
@@ -253,10 +265,12 @@ function calcInvoiceTotals() {
     const subEl = document.getElementById('inv-subtotal');
     const gstEl = document.getElementById('inv-gst');
     const totEl = document.getElementById('inv-total');
+    const hfLines = document.getElementById('hfInvoiceLinesJson');
 
     if (subEl) subEl.textContent = '\u20B9' + subtotal.toLocaleString('en-IN');
     if (gstEl) gstEl.textContent = '\u20B9' + gst.toLocaleString('en-IN');
     if (totEl) totEl.textContent = '\u20B9' + total.toLocaleString('en-IN');
+    if (hfLines) hfLines.value = JSON.stringify(serializedLines);
 }
 
 /* ------- Remove a Line Item Row -------
@@ -276,9 +290,11 @@ function removeLine(n) {
    as the user types in quantity and price fields.
    ==================================================== */
 function calcInventoryTotal() {
-    // Read quantity and price from their input fields
-    const qty = parseFloat(document.getElementById('inv-qty') ? document.getElementById('inv-qty').value : 0) || 0;
-    const price = parseFloat(document.getElementById('inv-price') ? document.getElementById('inv-price').value : 0) || 0;
+    // Read quantity and price from ASP.NET TextBox inputs (or fallback IDs)
+    const qtyEl = document.getElementById('txtAddItemQty') || document.getElementById('inv-qty');
+    const priceEl = document.getElementById('txtAddItemPrice') || document.getElementById('inv-price');
+    const qty = parseFloat(qtyEl ? qtyEl.value : 0) || 0;
+    const price = parseFloat(priceEl ? priceEl.value : 0) || 0;
     const total = qty * price; // calculate total stock value
 
     // Update the preview text in the modal
@@ -322,12 +338,19 @@ const itemPrices = {
    If item already exists in cart, increments quantity.
    Otherwise, adds a new entry. Then re-renders the cart panel. */
 function addToCart(id) {
-    const item = itemPrices[id];
+    const pricesMap = window.CATALOG_ITEM_PRICES || itemPrices;
+    const item = pricesMap[id];
     if (!item) return; // exit if item ID not found in price list
 
     if (cart[id]) {
-        cart[id].qty += 1; // item already in cart &mdash; increase quantity
+        if (item.maxStock !== undefined && cart[id].qty >= item.maxStock) {
+            return;
+        }
+        cart[id].qty += 1; // item already in cart — increase quantity
     } else {
+        if (item.maxStock !== undefined && item.maxStock <= 0) {
+            return;
+        }
         cart[id] = { name: item.name, price: item.price, qty: 1 }; // new cart entry
     }
 
@@ -335,7 +358,7 @@ function addToCart(id) {
 }
 
 /* ------- Remove Item from Cart -------
-   Called by the &times; button next to each cart item.
+   Called by the remove button next to each cart item.
    Deletes the item from the cart object and re-renders. */
 function removeFromCart(id) {
     delete cart[id]; // remove item from cart object
@@ -351,6 +374,7 @@ function renderCart() {
     const cartEmpty = document.getElementById('cart-empty');     // empty state message
     const cartFooter = document.getElementById('cart-footer');   // total + place order button
     const cartTotal = document.getElementById('cart-total');     // grand total display
+    const hfCart = document.getElementById('hfCartJson');        // ASP.NET hidden field for server checkout
 
     if (!cartBody) return; // exit if not on the Place Order page
 
@@ -361,21 +385,24 @@ function renderCart() {
         if (cartEmpty) cartEmpty.style.display = 'block';
         if (cartFooter) cartFooter.style.display = 'none';
         cartBody.innerHTML = '';
+        if (hfCart) hfCart.value = '';
         return;
     }
 
-    // Cart has items &mdash; hide empty state and show footer
+    // Cart has items — hide empty state and show footer
     if (cartEmpty) cartEmpty.style.display = 'none';
     if (cartFooter) cartFooter.style.display = 'flex';
 
     let html = '';    // HTML string to build cart items
     let total = 0;    // accumulator for grand total
+    const cartArray = [];
 
     // Build HTML for each item in the cart
     ids.forEach(function (id) {
         const item = cart[id];
         const subtotal = item.price * item.qty; // line total
         total += subtotal;
+        cartArray.push({ Sku: id, Qty: item.qty });
         html += `<div class="cart-item">
             <div>
                 <div class="cart-item-name">${item.name}</div>
@@ -383,13 +410,14 @@ function renderCart() {
             </div>
             <div style="display:flex;align-items:center;gap:8px;">
                 <span class="cart-item-price">\u20B9${subtotal.toLocaleString('en-IN')}</span>
-                <button class="cart-remove" onclick="removeFromCart('${id}')">\u00D7</button>
+                <button type="button" class="cart-remove" onclick="removeFromCart('${id}')">\u00D7</button>
             </div>
         </div>`;
     });
 
     cartBody.innerHTML = html; // inject all cart items into the DOM
     if (cartTotal) cartTotal.textContent = '\u20B9' + total.toLocaleString('en-IN'); // show total
+    if (hfCart) hfCart.value = JSON.stringify(cartArray);
 }
 
 /* ------- Place Order -------

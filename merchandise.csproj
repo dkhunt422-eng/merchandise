@@ -85,6 +85,8 @@
     <Content Include="Admin\Workforce.aspx" />
     <!-- Invoice list with create invoice modal and live GST calculator -->
     <Content Include="Admin\Invoices.aspx" />
+    <!-- Orders management with status filters and detailed fulfillment modal -->
+    <Content Include="Admin\Orders.aspx" />
     <!-- Customer portal: dashboard with welcome banner and recent orders -->
     <Content Include="Customer\Dashboard.aspx" />
     <!-- Customer portal: full order history with status and payment filters -->
@@ -96,6 +98,8 @@
   </ItemGroup>
   <ItemGroup>
     <Compile Include="Properties\AssemblyInfo.cs" />
+    <!-- Centralized ADO.NET SQL Server Data Access Layer -->
+    <Compile Include="Data\SilverCoreRepository.cs" />
     <Compile Include="Admin\AdminMaster.master.cs">
       <DependentUpon>AdminMaster.Master</DependentUpon>
       <SubType>ASPXCodeBehind</SubType>
@@ -131,6 +135,11 @@
     <!-- Invoices: loads invoice list, stat totals, creates invoice modal -->
     <Compile Include="Admin\Invoices.aspx.cs">
       <DependentUpon>Invoices.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <!-- Orders: loads order book, fulfillment tracking, and order detail modals -->
+    <Compile Include="Admin\Orders.aspx.cs">
+      <DependentUpon>Orders.aspx</DependentUpon>
       <SubType>ASPXCodeBehind</SubType>
     </Compile>
     <!-- Customer Dashboard: welcome banner, recent orders -->

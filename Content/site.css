@@ -2257,3 +2257,120 @@ input[type="date"]:focus {
     transition: opacity var(--transition);
 }
 .view-all-link:hover { opacity: 0.7; }
+
+/* ============================================
+   PRINT STYLES (Isolated Order Slip / Invoice / Receipt)
+   ============================================ */
+@page {
+    size: auto;
+    margin: 12mm;
+}
+
+@media print {
+    html, body {
+        margin: 0 !important;
+        padding: 0 !important;
+        background: #ffffff !important;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+    }
+
+    /* Hide global navigation chrome and modal backdrop on print */
+    .sidebar,
+    .topbar,
+    .modal-backdrop {
+        display: none !important;
+    }
+
+    .app-layout,
+    .main-content,
+    .page-content {
+        display: block !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        width: 100% !important;
+        min-height: 0 !important;
+        background: #ffffff !important;
+    }
+
+    /* When an Order Details / Invoice / Receipt modal is open, hide all background page sections */
+    body.modal-open {
+        overflow: visible !important;
+    }
+
+    body.modal-open .page-content > *:not(.modal.show),
+    body.modal-open .modal:not(.show) {
+        display: none !important;
+    }
+
+    body.modal-open .modal.show {
+        position: static !important;
+        inset: auto !important;
+        display: block !important;
+        width: 100% !important;
+        height: auto !important;
+        overflow: visible !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        background: transparent !important;
+    }
+
+    body.modal-open .modal.show .modal-dialog {
+        display: block !important;
+        max-width: 100% !important;
+        width: 100% !important;
+        min-height: 0 !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        transform: none !important;
+    }
+
+    body.modal-open .modal.show .modal-content {
+        border: none !important;
+        border-radius: 0 !important;
+        box-shadow: none !important;
+        width: 100% !important;
+        background: #ffffff !important;
+    }
+
+    body.modal-open .modal.show .modal-header {
+        padding: 0 0 14px 0 !important;
+        margin-bottom: 16px !important;
+        border-bottom: 1.5px solid #cbd5e1 !important;
+    }
+
+    body.modal-open .modal.show .modal-body {
+        padding: 0 !important;
+        overflow: visible !important;
+    }
+
+    /* Hide interactive footer controls and close icon in the printed slip */
+    body.modal-open .modal.show .btn-close,
+    body.modal-open .modal.show .modal-footer {
+        display: none !important;
+    }
+
+    body.modal-open .modal.show .order-meta-grid,
+    body.modal-open .modal.show .customer-meta-grid {
+        grid-template-columns: repeat(4, 1fr) !important;
+        gap: 10px !important;
+        padding: 12px !important;
+    }
+
+    body.modal-open .modal.show .data-table-wrap {
+        overflow: visible !important;
+        box-shadow: none !important;
+    }
+
+    body.modal-open .modal.show .data-table {
+        width: 100% !important;
+        table-layout: auto !important;
+    }
+
+    body.modal-open .modal.show .data-table thead th,
+    body.modal-open .modal.show .data-table td {
+        padding: 8px 8px !important;
+        font-size: 12px !important;
+        white-space: normal !important;
+    }
+}
